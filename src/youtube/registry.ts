@@ -117,7 +117,9 @@ function findSectionContents(section: Element): Element | null {
 function linkOf(element: Element): string {
   return (
     element
-      .querySelector(`${yt.video.titleLink}, ${yt.video.thumbnailLink}, a[href]`)
+      .querySelector(
+        `${yt.video.titleLink}, ${yt.video.thumbnailLink}, ${yt.lockup.titleLink}, ${yt.lockup.contentLink}, a[href]`,
+      )
       ?.getAttribute('href') ?? ''
   );
 }
@@ -133,9 +135,12 @@ function signatureOf(element: Element): string {
     element.tagName,
     element.hasAttribute('hidden') ? 'hidden' : '',
     element.querySelector(`#metadata-line`)?.textContent ?? '',
+    element.querySelector(yt.lockup.metadata)?.textContent ?? '',
     element.querySelector(v.timeStatus)?.getAttribute(v.overlayStyleAttr) ?? '',
-    element.querySelector(`${v.timeStatus} ${v.timeStatusText}`)?.textContent ?? '',
-    element.querySelector(v.liveBadge) ? 'live' : '',
+    // Every badge (duration, LIVE, UPCOMING) in either layout, including late-filled durations.
+    [...element.querySelectorAll(v.timeStatusBadge)]
+      .map((badge) => `${badge.className}:${badge.textContent}`)
+      .join('|'),
     element.querySelectorAll('a[href]').length,
   ].join('\n');
 }

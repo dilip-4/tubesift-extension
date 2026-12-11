@@ -8,7 +8,7 @@ import {
   type FilterCriteria,
 } from '@/core/filtering/filter';
 import { DEFAULT_SETTINGS } from '@/core/settings/schema';
-import { counterText, filterChipLabel, notices, plural } from '@/ui/shared/format';
+import { counterText, filterChipLabel, notices, plural, statusLineText } from '@/ui/shared/format';
 
 const SNAP: SessionSnapshot = {
   status: 'ready',
@@ -20,6 +20,7 @@ const SNAP: SessionSnapshot = {
   unknownViewsCount: 0,
   newSinceSortCount: 0,
   hiddenShortsShelfCount: 0,
+  unsortedPlaylistCount: 0,
 };
 const state = (s: Partial<SessionSnapshot>, extra: Partial<PageState> = {}): PageState => ({
   phase: 'active',
@@ -38,10 +39,12 @@ describe('plural / counterText', () => {
   });
 
   it('describes loaded and visible counts from observed data only', () => {
-    expect(counterText(SNAP)).toBe('38 eligible videos loaded');
-    expect(counterText({ ...SNAP, visibleCount: 24 })).toBe('Showing 24 of 38 loaded videos');
+    expect(counterText(SNAP)).toBe('38 videos loaded so far');
+    expect(counterText({ ...SNAP, visibleCount: 24 })).toBe(
+      'Showing 24 of 38 videos loaded so far',
+    );
     expect(counterText({ ...SNAP, filters: { ...NO_FILTERS, hideLive: true } })).toBe(
-      'Showing 38 of 38 loaded videos',
+      'Showing 38 of 38 videos loaded so far',
     );
     expect(counterText({ ...SNAP, eligibleCount: 0, visibleCount: 0 })).toBe(
       'No videos loaded yet',
@@ -55,7 +58,36 @@ describe('plural / counterText', () => {
         hiddenShortsShelfCount: 2,
         filters: { ...NO_FILTERS, hideShorts: true },
       }),
-    ).toBe('Showing 38 of 38 loaded videos · 2 Shorts shelves hidden');
+    ).toBe('Showing 38 of 38 videos loaded so far · 2 Shorts shelves hidden');
+  });
+
+  it('notes Mixes and playlists that are left unsorted', () => {
+    expect(
+      counterText({ ...SNAP, eligibleCount: 2, visibleCount: 2, unsortedPlaylistCount: 3 }),
+    ).toBe('2 videos loaded so far · 3 Mixes and playlists not sorted');
+    expect(
+      counterText({
+        ...SNAP,
+        unsortedPlaylistCount: 1,
+        hiddenShortsShelfCount: 2,
+        filters: { ...NO_FILTERS, hideShorts: true },
+      }),
+    ).toBe(
+      'Showing 38 of 38 videos loaded so far · 1 Mix or playlist not sorted · 2 Shorts shelves hidden',
+    );
+  });
+
+  it('adds a scroll hint while active, and the local-only scope otherwise', () => {
+    expect(statusLineText(SNAP)).toBe('38 videos loaded so far · Scroll to load more');
+    expect(statusLineText({ ...SNAP, eligibleCount: 1, visibleCount: 1 })).toBe(
+      '1 video loaded so far · Scroll to load more',
+    );
+    expect(statusLineText({ ...SNAP, eligibleCount: 0, visibleCount: 0 })).toBe(
+      'No videos loaded yet · Local results only',
+    );
+    expect(statusLineText({ ...SNAP, status: 'paused' })).toBe(
+      '38 loaded videos · Paused · Local results only',
+    );
   });
 });
 

@@ -50,6 +50,75 @@ ${liveBadge}</div>
 </ytd-video-renderer>`;
 }
 
+export interface LockupOptions {
+  id: string;
+  title?: string;
+  channel?: string;
+  /** Metadata texts after the channel, e.g. ['476K', '8h ago'] or ['1.2K watching']. */
+  meta?: string[];
+  /** Accessible labels for `meta`, same order (YouTube labels views as "476 thousand views"). */
+  metaLabels?: (string | null)[];
+  duration?: string;
+  durationLabel?: string;
+  /** Text of the bottom badge instead of a duration, e.g. 'LIVE' or 'UPCOMING'. */
+  statusBadge?: string;
+  /** Adds the top-start "New" badge seen on recent uploads. */
+  newBadge?: boolean;
+  shortsLink?: boolean;
+  description?: string;
+  hidden?: boolean;
+}
+
+/**
+ * The newer `yt-lockup-view-model` video card, as served to a signed-in desktop account on
+ * 2026-12-11 (structure and class names from a sanitised outline; all text is synthetic).
+ */
+export function lockupVideo(o: LockupOptions): string {
+  const href = o.shortsLink ? `/shorts/${o.id}` : `/watch?v=${o.id}&amp;pp=synthetic`;
+  const title = esc(o.title ?? `Synthetic lockup ${o.id}`);
+  const badge = (text: string, label: string | undefined, cls: string): string =>
+    `<yt-thumbnail-badge-view-model class="ytThumbnailBadgeViewModelHost"><badge-shape class="ytBadgeShapeHost ${cls} ytBadgeShapeModern" role="img"${label ? ` aria-label="${esc(label)}"` : ''}><div class="ytBadgeShapeText" aria-hidden="true">${esc(text)}</div></badge-shape></yt-thumbnail-badge-view-model>`;
+  const bottom =
+    o.statusBadge !== undefined
+      ? badge(
+          o.statusBadge,
+          o.statusBadge,
+          `ytBadgeShapeThumbnail${o.statusBadge === 'LIVE' ? 'Live' : 'Default'}`,
+        )
+      : o.duration !== undefined
+        ? badge(o.duration, o.durationLabel, 'ytBadgeShapeThumbnailDefault')
+        : '';
+  const top = o.newBadge
+    ? `<yt-thumbnail-overlay-badge-view-model class="ytThumbnailOverlayBadgeViewModelHost ytThumbnailOverlayBadgeViewModelTopStart">${badge('New', 'New', 'ytBadgeShapeThumbnailSpecial')}</yt-thumbnail-overlay-badge-view-model>`
+    : '';
+  const meta = (o.meta ?? [])
+    .map((text, i) => {
+      const label = o.metaLabels?.[i];
+      return `<span aria-hidden="true" class="ytContentMetadataViewModelDelimiter"> • </span><span class="ytAttributedStringHost ytContentMetadataViewModelMetadataText" dir="auto"${label ? ` aria-label="${esc(label)}"` : ''} role="text">${esc(text)}</span>`;
+    })
+    .join('');
+  const channel = esc(o.channel ?? 'Synthetic Channel');
+  return `<yt-lockup-view-model class="ytd-item-section-renderer lockup ytLockupViewModelWrapper"${o.hidden ? ' hidden=""' : ''}>
+<div class="ytLockupViewModelHost ytLockupViewModelHorizontal content-id-${o.id}">
+<a href="${href}" class="ytLockupViewModelContentImage" tabindex="-1" aria-hidden="true"><yt-thumbnail-view-model class="ytThumbnailViewModelHost"><div class="ytThumbnailViewModelImage"></div><yt-thumbnail-bottom-overlay-view-model class="ytThumbnailBottomOverlayViewModelHost"><div class="ytThumbnailBottomOverlayViewModelBadgeContainer">${bottom}</div></yt-thumbnail-bottom-overlay-view-model>${top}</yt-thumbnail-view-model></a>
+<div class="ytLockupViewModelMetadata"><yt-lockup-metadata-view-model class="ytLockupMetadataViewModelHost"><div class="ytLockupMetadataViewModelTextContainer">
+<h3 class="ytLockupMetadataViewModelHeadingReset" title="${title}"><a href="${href}" class="ytLockupMetadataViewModelTitle" aria-label="${title} by ${channel}"><span class="ytAttributedStringHost" role="text">${title}</span></a></h3>
+<div class="ytLockupMetadataViewModelMetadata"><yt-content-metadata-view-model class="ytContentMetadataViewModelHost">
+<div class="ytContentMetadataViewModelMetadataRow" role="group"><yt-avatar-stack-view-model class="ytAvatarStackViewModelHost"><span class="ytAttributedStringHost ytAvatarStackViewModelAvatarStackText"><span><a class="ytAttributedStringLink" href="/@${esc(o.channel ?? 'synthetic-channel')}">${channel}</a></span></span></yt-avatar-stack-view-model><span class="ytIconWrapperHost ytContentMetadataViewModelIcon" aria-label="Verified"></span>${meta}</div>
+<div class="ytContentMetadataViewModelMetadataRow" role="group"><div class="ytContentMetadataViewModelSpacer"></div></div>
+<div class="ytContentMetadataViewModelMetadataRow" role="group"><span class="ytAttributedStringHost ytContentMetadataViewModelMetadataTextMaxLines2 ytContentMetadataViewModelMetadataTextLastPart" role="text">${esc(o.description ?? '12M views of a synthetic description 3 years ago')}</span></div>
+</yt-content-metadata-view-model></div></div></yt-lockup-metadata-view-model></div>
+</div></yt-lockup-view-model>`;
+}
+
+/** A playlist in the same lockup element; its links carry `list=`. */
+export const lockupPlaylist = (id: string): string =>
+  `<yt-lockup-view-model class="ytd-item-section-renderer lockup ytLockupViewModelWrapper"><div class="ytLockupViewModelHost content-id-PLsynthetic"><a href="/watch?v=${id}&amp;list=PLsynthetic" class="ytLockupViewModelContentImage"><yt-thumbnail-view-model><yt-thumbnail-bottom-overlay-view-model><badge-shape class="ytBadgeShapeHost"><div class="ytBadgeShapeText">12 videos</div></badge-shape></yt-thumbnail-bottom-overlay-view-model></yt-thumbnail-view-model></a><yt-lockup-metadata-view-model><h3 title="Synthetic playlist"><a href="/watch?v=${id}&amp;list=PLsynthetic" class="ytLockupMetadataViewModelTitle">Synthetic playlist</a></h3><yt-content-metadata-view-model><span class="ytContentMetadataViewModelMetadataText"><a href="/playlist?list=PLsynthetic">View full playlist</a></span></yt-content-metadata-view-model></yt-lockup-metadata-view-model></div></yt-lockup-view-model>`;
+
+/** A YouTube Mix: the main link opens a video, but inside a generated `RD…` playlist. */
+export const lockupMix = (id: string): string =>
+  `<yt-lockup-view-model class="ytd-item-section-renderer lockup ytLockupViewModelWrapper"><div class="ytLockupViewModelHost content-id-RD${id}"><a href="/watch?v=${id}&amp;list=RD${id}&amp;start_radio=1" class="ytLockupViewModelContentImage"><yt-thumbnail-view-model><yt-thumbnail-bottom-overlay-view-model><badge-shape class="ytBadgeShapeHost"><div class="ytBadgeShapeText">Mix</div></badge-shape></yt-thumbnail-bottom-overlay-view-model></yt-thumbnail-view-model></a><yt-lockup-metadata-view-model><h3 title="Synthetic mix"><a href="/watch?v=${id}&amp;list=RD${id}&amp;start_radio=1" class="ytLockupMetadataViewModelTitle">Synthetic mix</a></h3><yt-content-metadata-view-model><span class="ytContentMetadataViewModelMetadataText">Synthetic artists and more</span></yt-content-metadata-view-model></yt-lockup-metadata-view-model></div></yt-lockup-view-model>`;
+
 export const playlist = (id: string): string =>
   `<yt-lockup-view-model class="ytd-item-section-renderer lockup"><a href="/watch?v=${id}&amp;list=PLsynthetic">Synthetic playlist</a><yt-thumbnail-badge-view-model>12 videos</yt-thumbnail-badge-view-model></yt-lockup-view-model>`;
 
@@ -133,7 +202,7 @@ export function visualVideoIds(list: Element): string[] {
   return entries
     .filter(
       (e) =>
-        e.element.tagName === 'YTD-VIDEO-RENDERER' &&
+        (e.element.tagName === 'YTD-VIDEO-RENDERER' || isLockupVideo(e.element)) &&
         !e.element.hasAttribute('hidden') &&
         !e.element.hasAttribute('data-tubesift-hidden'),
     )
@@ -141,7 +210,19 @@ export function visualVideoIds(list: Element): string[] {
     .map((e) => videoIdOf(e.element));
 }
 
+function isLockupVideo(element: Element): boolean {
+  return (
+    element.tagName === 'YT-LOCKUP-VIEW-MODEL' &&
+    !(
+      element.querySelector('a.ytLockupMetadataViewModelTitle')?.getAttribute('href') ?? 'list='
+    ).includes('list=')
+  );
+}
+
 export function videoIdOf(element: Element): string {
-  const href = element.querySelector('a#video-title')?.getAttribute('href') ?? '';
+  const href =
+    element
+      .querySelector('a#video-title, a.ytLockupMetadataViewModelTitle')
+      ?.getAttribute('href') ?? '';
   return /(?:v=|\/shorts\/)([\w-]+)/.exec(href)?.[1] ?? '?';
 }

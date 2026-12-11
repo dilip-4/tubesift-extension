@@ -22,6 +22,8 @@ export interface SessionSnapshot {
   /** Videos loaded after the current sort was applied; they are not in sorted order yet. */
   readonly newSinceSortCount: number;
   readonly hiddenShortsShelfCount: number;
+  /** Mixes and playlists among the loaded results; they are left in place, not sorted. */
+  readonly unsortedPlaylistCount: number;
 }
 
 export interface SearchSessionOptions {
@@ -188,6 +190,9 @@ export class SearchSession {
         this.paused || !this.filters.hideShorts
           ? 0
           : this.items.filter((i) => i.kind === 'shorts-shelf').length,
+      unsortedPlaylistCount: this.paused
+        ? 0
+        : this.items.filter((i) => i.kind === 'playlist').length,
     };
   }
 

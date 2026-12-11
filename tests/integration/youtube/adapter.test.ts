@@ -8,6 +8,9 @@ import {
   appendSection,
   channel,
   continuation,
+  lockupMix,
+  lockupPlaylist,
+  lockupVideo,
   mixedShelf,
   mount,
   playlist,
@@ -195,6 +198,126 @@ describe('extractVideoMetadata', () => {
     );
     expect(m.title).toBe('<img src=x onerror=alert(1)>');
     expect(document.querySelector('img')).toBeNull();
+  });
+});
+
+describe('yt-lockup-view-model video cards (newer layout)', () => {
+  const lockup = (o: Parameters<typeof lockupVideo>[0]) => firstItem(lockupVideo(o));
+
+  it.each([
+    ['video lockup', lockupVideo({ id: 'abcdefghijk' }), 'video'],
+    ['Shorts lockup', lockupVideo({ id: 'abcdefghijk', shortsLink: true }), 'video'],
+    ['playlist lockup (list=)', lockupPlaylist('abcdefghijk'), 'playlist'],
+    ['Mix lockup (list=RD…&start_radio=1)', lockupMix('abcdefghijk'), 'playlist'],
+    [
+      'lockup without links',
+      '<yt-lockup-view-model><div>x</div></yt-lockup-view-model>',
+      'playlist',
+    ],
+    ['legacy synthetic playlist lockup', playlist('abcdefghijk'), 'playlist'],
+  ] as const)('classifies a %s', (_name, markup, kind) => {
+    expect(classifyResult(firstItem(markup))).toBe(kind);
+  });
+
+  it('reads views, age, duration, channel and title as observed on 2026-12-11', () => {
+    const meta = extractVideoMetadata(
+      lockup({
+        id: 'abcdefghijk',
+        title: 'Synthetic final',
+        channel: 'SyntheticChess',
+        meta: ['476K', '8h ago'],
+        metaLabels: ['476 thousand views', '8 hours ago'],
+        duration: '15:13',
+        durationLabel: '15 minutes, 13 seconds',
+        newBadge: true,
+      }),
+      englishParser,
+      REF,
+    );
+    expect(meta).toMatchObject({
+      videoId: 'abcdefghijk',
+      title: 'Synthetic final',
+      channelName: 'SyntheticChess',
+      channelId: '@SyntheticChess',
+      viewCount: 476_000,
+      durationSeconds: 913,
+      publishedAt: REF - 8 * 3600 * 1000,
+      publishedText: '8h ago',
+      isShort: false,
+      isLive: false,
+      isUpcoming: false,
+    });
+  });
+
+  it('ignores the description row and the "New" badge', () => {
+    const meta = extractVideoMetadata(
+      lockup({ id: 'abcdefghijk', meta: [], newBadge: true, description: '9M views 2 years ago' }),
+      englishParser,
+      REF,
+    );
+    expect(meta.viewCount).toBeNull();
+    expect(meta.publishedAt).toBeNull();
+    expect(meta.durationSeconds).toBeNull();
+  });
+
+  it('falls back to the accessible label when the visible text is empty', () => {
+    const meta = extractVideoMetadata(
+      lockup({ id: 'abcdefghijk', meta: ['', ''], metaLabels: ['1.2M views', '3 years ago'] }),
+      englishParser,
+      REF,
+    );
+    expect(meta.viewCount).toBe(1_200_000);
+    expect(meta.publishedAt).not.toBeNull();
+  });
+
+  it('reads the duration from the accessible label when the badge text is not a clock', () => {
+    const meta = extractVideoMetadata(
+      lockup({ id: 'abcdefghijk', duration: '', durationLabel: '1 hour, 2 minutes, 3 seconds' }),
+      englishParser,
+      REF,
+    );
+    expect(meta.durationSeconds).toBe(3723);
+  });
+
+  it('detects live and upcoming streams and drops their durations and viewer counts', () => {
+    const live = extractVideoMetadata(
+      lockup({ id: 'abcdefghijk', meta: ['1.2K watching'], statusBadge: 'LIVE' }),
+      englishParser,
+      REF,
+    );
+    expect(live).toMatchObject({ isLive: true, viewCount: null, durationSeconds: null });
+    const upcoming = extractVideoMetadata(
+      lockup({ id: 'abcdefghijk', statusBadge: 'UPCOMING' }),
+      englishParser,
+      REF,
+    );
+    expect(upcoming).toMatchObject({ isUpcoming: true, durationSeconds: null });
+  });
+
+  it('marks Shorts lockups as Shorts', () => {
+    const meta = extractVideoMetadata(
+      lockup({ id: 'abcdefghijk', shortsLink: true }),
+      englishParser,
+      REF,
+    );
+    expect(meta).toMatchObject({ isShort: true, videoId: 'abcdefghijk' });
+  });
+
+  it('re-extracts when YouTube fills in a lockup duration late', () => {
+    const list = mount(searchPage([section([lockupVideo({ id: 'abcdefghijk' })])]));
+    const registry = new OccurrenceRegistry('s1', englishParser, REF);
+    const first = registry.scan(list).items[0];
+    expect(first?.metadata?.durationSeconds).toBeNull();
+    const text = list.querySelector('yt-thumbnail-bottom-overlay-view-model div');
+    text?.replaceChildren(
+      ...firstItem(lockupVideo({ id: 'x', duration: '4:00' })).querySelectorAll(
+        'yt-thumbnail-badge-view-model',
+      ),
+    );
+    const second = registry.scan(list);
+    expect(second.items[0]?.metadata?.durationSeconds).toBe(240);
+    expect(second.items[0]?.id).toBe(first?.id); // same result, same identity
+    expect(second.added).toHaveLength(0);
   });
 });
 

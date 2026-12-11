@@ -4,51 +4,106 @@ import { isShortsPath } from './classify';
 import { yt } from './selectors';
 
 /**
- * Reads observable metadata from one `ytd-video-renderer`. Uses rendered text and accessibility
- * labels only (content scripts cannot and must not read YouTube's JavaScript objects).
- * All DOM text is treated as untrusted input: it is only parsed, never rendered as HTML.
+ * Reads observable metadata from one video result: the classic `ytd-video-renderer` or the newer
+ * `yt-lockup-view-model` card. Uses rendered text and accessibility labels only (content scripts
+ * cannot and must not read YouTube's JavaScript objects). All DOM text is treated as untrusted
+ * input: it is only parsed, never rendered as HTML.
  */
 export function extractVideoMetadata(
   element: Element,
   parser: MetadataParser,
   referenceTime: number,
 ): VideoMetadata {
-  const v = yt.video;
-  const titleLink = element.querySelector(v.titleLink);
-  const thumbnailLink = element.querySelector(v.thumbnailLink);
-  const href = titleLink?.getAttribute('href') ?? thumbnailLink?.getAttribute('href') ?? null;
+  const raw =
+    element.tagName === yt.tags.playlistLockup ? readLockup(element) : readRenderer(element);
 
-  const title = clean(titleLink?.getAttribute('title') ?? titleLink?.textContent ?? '');
-  const channelLink = element.querySelector(v.channelLink);
-  const channelHref = channelLink?.getAttribute('href') ?? null;
-
-  const { viewText, publishedText, isLiveViewerText } = readMetadataLine(element);
+  const { viewText, publishedText, isLiveViewerText } = classifyMetadataTexts(raw.metadataTexts);
   const views = viewText === null || isLiveViewerText ? null : parser.parseViewCount(viewText);
   const published =
     publishedText === null ? null : parser.parsePublished(publishedText, referenceTime);
 
-  const timeStatus = element.querySelector(v.timeStatus);
-  const overlayStyle = timeStatus?.getAttribute(v.overlayStyleAttr)?.toUpperCase() ?? null;
-
-  const isShort = isShortsPath(href) || overlayStyle === 'SHORTS';
-  const isLive = element.querySelector(v.liveBadge) !== null || overlayStyle === 'LIVE';
-  const isUpcoming = overlayStyle === 'UPCOMING' || published?.kind === 'scheduled';
+  const isShort = isShortsPath(raw.href) || raw.overlayStyle === 'SHORTS';
+  const isLive = raw.liveBadge || raw.overlayStyle === 'LIVE' || isLiveViewerText;
+  const isUpcoming =
+    raw.upcomingBadge || raw.overlayStyle === 'UPCOMING' || published?.kind === 'scheduled';
 
   return {
-    videoId: readVideoId(href),
-    title,
-    channelName: channelLink ? clean(channelLink.textContent) || null : null,
-    channelId: readChannelId(channelHref),
-    videoUrl: href,
+    videoId: readVideoId(raw.href),
+    title: clean(raw.title),
+    channelName: raw.channelLink ? clean(raw.channelLink.textContent) || null : null,
+    channelId: readChannelId(raw.channelLink?.getAttribute('href') ?? null),
+    videoUrl: raw.href,
     viewCount: views?.value ?? null,
     viewCountPrecision: views?.precision ?? 'unknown',
-    durationSeconds: isLive || isUpcoming ? null : readDuration(timeStatus, parser),
+    durationSeconds: isLive || isUpcoming ? null : readDuration(raw.durationBadge, parser),
     publishedAt: published?.publishedAt ?? null,
     publishedText,
     publishedPrecision: published?.precision ?? 'unknown',
     isShort,
     isLive,
     isUpcoming,
+  };
+}
+
+/** The layout-specific parts of a video card, before any parsing. */
+interface RawCard {
+  readonly href: string | null;
+  readonly title: string;
+  readonly channelLink: Element | null;
+  readonly metadataTexts: readonly string[];
+  /** The duration badge (a `badge-shape`), if any. */
+  readonly durationBadge: Element | null;
+  /** `ytd-video-renderer` only: DEFAULT, LIVE, UPCOMING or SHORTS. */
+  readonly overlayStyle: string | null;
+  readonly liveBadge: boolean;
+  readonly upcomingBadge: boolean;
+}
+
+function readRenderer(element: Element): RawCard {
+  const v = yt.video;
+  const titleLink = element.querySelector(v.titleLink);
+  const thumbnailLink = element.querySelector(v.thumbnailLink);
+  const timeStatus = element.querySelector(v.timeStatus);
+  return {
+    href: titleLink?.getAttribute('href') ?? thumbnailLink?.getAttribute('href') ?? null,
+    title: titleLink?.getAttribute('title') ?? titleLink?.textContent ?? '',
+    channelLink: element.querySelector(v.channelLink),
+    metadataTexts: [...element.querySelectorAll(v.metadataItems)].map((span) =>
+      clean(span.textContent),
+    ),
+    durationBadge: timeStatus?.querySelector(v.timeStatusBadge) ?? timeStatus,
+    overlayStyle: timeStatus?.getAttribute(v.overlayStyleAttr)?.toUpperCase() ?? null,
+    liveBadge: element.querySelector(v.liveBadge) !== null,
+    upcomingBadge: false,
+  };
+}
+
+function readLockup(element: Element): RawCard {
+  const l = yt.lockup;
+  const titleLink = element.querySelector(l.titleLink);
+  const contentLink = element.querySelector(l.contentLink);
+  const metadata = element.querySelector(l.metadata);
+  const badgeTexts = [...element.querySelectorAll(l.thumbnailBadges)].map((badge) =>
+    clean(badge.querySelector(l.badgeText)?.textContent ?? badge.textContent),
+  );
+  return {
+    href: titleLink?.getAttribute('href') ?? contentLink?.getAttribute('href') ?? null,
+    title:
+      titleLink?.closest('h3')?.getAttribute('title') ??
+      titleLink?.textContent ??
+      titleLink?.getAttribute('aria-label') ??
+      '',
+    channelLink: metadata?.querySelector(l.channelLink) ?? null,
+    // Text first; the accessible label ("476 thousand views") only when the text is empty.
+    metadataTexts: metadata
+      ? [...metadata.querySelectorAll(l.metadataTexts)].map(
+          (span) => clean(span.textContent) || clean(span.getAttribute('aria-label')),
+        )
+      : [],
+    durationBadge: element.querySelector(l.durationBadge),
+    overlayStyle: null,
+    liveBadge: badgeTexts.some((text) => /^live$/i.test(text)),
+    upcomingBadge: badgeTexts.some((text) => /^(upcoming|premiere)$/i.test(text)),
   };
 }
 
@@ -59,15 +114,12 @@ interface MetadataLine {
   readonly isLiveViewerText: boolean;
 }
 
-function readMetadataLine(element: Element): MetadataLine {
-  const items = [...element.querySelectorAll(yt.video.metadataItems)]
-    .map((span) => clean(span.textContent))
-    .filter((text) => text !== '');
-
+function classifyMetadataTexts(texts: readonly string[]): MetadataLine {
   let viewText: string | null = null;
   let publishedText: string | null = null;
   let isLiveViewerText = false;
-  for (const text of items) {
+  for (const text of texts) {
+    if (text === '') continue;
     if (/\bwatching\b/i.test(text)) {
       viewText = text;
       isLiveViewerText = true;
@@ -80,15 +132,16 @@ function readMetadataLine(element: Element): MetadataLine {
   return { viewText, publishedText, isLiveViewerText };
 }
 
-function readDuration(timeStatus: Element | null, parser: MetadataParser): number | null {
-  if (!timeStatus) return null;
-  // Read the single text node: the overlay's combined text duplicates the value ("1:53:081:53:08").
-  const badgeText = timeStatus.querySelector(yt.video.timeStatusText)?.textContent ?? null;
+function readDuration(badge: Element | null, parser: MetadataParser): number | null {
+  if (!badge) return null;
+  // Read the badge's own text node: the overlay's combined text can duplicate the value.
+  const badgeText =
+    badge.querySelector(`${yt.video.timeStatusText}, ${yt.lockup.badgeText}`)?.textContent ?? null;
   if (badgeText !== null) {
     const seconds = parser.parseClockDuration(badgeText);
     if (seconds !== null) return seconds;
   }
-  const label = timeStatus.querySelector(yt.video.timeStatusBadge)?.getAttribute('aria-label');
+  const label = badge.getAttribute('aria-label');
   return label ? parser.parseAccessibleDuration(label) : null;
 }
 

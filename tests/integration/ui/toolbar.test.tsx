@@ -25,6 +25,7 @@ const SNAPSHOT: SessionSnapshot = {
   unknownViewsCount: 0,
   newSinceSortCount: 0,
   hiddenShortsShelfCount: 0,
+  unsortedPlaylistCount: 0,
 };
 
 function stateWith(
@@ -90,7 +91,7 @@ describe('Toolbar', () => {
     expect(button(container, 'Pause').getAttribute('aria-pressed')).toBe('false');
     expect(button(container, 'About TubeSift')).toBeTruthy();
     expect(container.querySelector('.ts-counter')?.textContent).toBe(
-      '38 eligible videos loaded · Local results only',
+      '38 videos loaded so far · Scroll to load more',
     );
     expect(container.querySelectorAll('a')).toHaveLength(0);
   });
@@ -184,7 +185,7 @@ describe('Toolbar', () => {
     const { container, commands } = show(stateWith({ filters, visibleCount: 24 }));
     expect(button(container, 'Filters').textContent).toBe('Filters2, 2 active');
     expect(container.querySelector('.ts-counter')?.textContent).toBe(
-      'Showing 24 of 38 loaded videos · Local results only',
+      'Showing 24 of 38 videos loaded so far · Scroll to load more',
     );
     const chips = [...container.querySelectorAll('.ts-chip > span')].map((c) => c.textContent);
     expect(chips).toEqual(['At least 10K views', 'No Shorts', 'Excluding unknown values']);
@@ -252,7 +253,7 @@ describe('Toolbar', () => {
   it('shows dismissible onboarding about the local-only limitation', () => {
     const { container, commands } = show(stateWith({}, { showOnboarding: true }));
     expect(container.querySelector('aside')?.textContent).toContain(
-      'TubeSift sorts and filters videos already loaded by YouTube. Scroll to load more results, then reapply sorting.',
+      'TubeSift sorts and filters only the videos YouTube has loaded so far, not every match for your search. Scroll down to load more, then choose Reapply sorting.',
     );
     click(button(container, 'Got it'));
     expect(commands.dismissOnboarding).toHaveBeenCalledOnce();

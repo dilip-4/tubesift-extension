@@ -37,7 +37,7 @@ export const UNREADABLE_MESSAGE =
   "TubeSift couldn't read the current search results. YouTube may have updated its interface. Your original results have been preserved.";
 
 export const ONBOARDING_MESSAGE =
-  'TubeSift sorts and filters videos already loaded by YouTube. Scroll to load more results, then reapply sorting.';
+  'TubeSift sorts and filters only the videos YouTube has loaded so far, not every match for your search. Scroll down to load more, then choose Reapply sorting.';
 
 export const LOCAL_ONLY_EXPLANATION =
   'TubeSift works only with the results YouTube has already loaded on this page. It does not search YouTube for more videos. Everything happens in your browser; nothing is sent anywhere.';
@@ -69,13 +69,16 @@ export function filterChipLabel(key: ActiveFilterKey, criteria: FilterCriteria):
   }
 }
 
-/** Main counter line, e.g. "Showing 24 of 38 loaded videos". */
+/** Main counter line, e.g. "Showing 24 of 38 videos loaded so far". */
 export function counterText(snapshot: SessionSnapshot): string {
-  const base = videoCounterText(snapshot);
+  const parts = [videoCounterText(snapshot)];
+  const playlists = snapshot.unsortedPlaylistCount;
+  if (playlists > 0) {
+    parts.push(`${plural(playlists, 'Mix or playlist', 'Mixes and playlists')} not sorted`);
+  }
   const shelves = snapshot.hiddenShortsShelfCount;
-  return shelves > 0
-    ? `${base} · ${plural(shelves, 'Shorts shelf', 'Shorts shelves')} hidden`
-    : base;
+  if (shelves > 0) parts.push(`${plural(shelves, 'Shorts shelf', 'Shorts shelves')} hidden`);
+  return parts.join(' · ');
 }
 
 function videoCounterText(snapshot: SessionSnapshot): string {
@@ -83,9 +86,21 @@ function videoCounterText(snapshot: SessionSnapshot): string {
   if (eligibleCount === 0) return 'No videos loaded yet';
   if (snapshot.status === 'paused') return `${plural(eligibleCount, 'loaded video')} · Paused`;
   if (visibleCount < eligibleCount || hasActiveFilters(snapshot.filters)) {
-    return `Showing ${formatCount(visibleCount)} of ${plural(eligibleCount, 'loaded video')}`;
+    return `Showing ${formatCount(visibleCount)} of ${plural(eligibleCount, 'video')} loaded so far`;
   }
-  return `${plural(eligibleCount, 'eligible video')} loaded`;
+  return `${plural(eligibleCount, 'video')} loaded so far`;
+}
+
+/**
+ * The full status line under the toolbar. While sorting is active it reminds the user that only
+ * loaded videos are included and that scrolling loads more; otherwise it states the local-only scope.
+ */
+export function statusLineText(snapshot: SessionSnapshot): string {
+  const hint =
+    snapshot.eligibleCount > 0 && snapshot.status !== 'paused'
+      ? 'Scroll to load more'
+      : 'Local results only';
+  return `${counterText(snapshot)} · ${hint}`;
 }
 
 export type NoticeKind = 'info' | 'warning' | 'error';

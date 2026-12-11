@@ -34,7 +34,7 @@ test('toolbar appears on search results and sorts the loaded videos', async ({ c
   const toolbar = page.getByRole('region', { name: 'TubeSift sort and filter' });
   await expect(toolbar).toBeVisible();
   await expect(page.locator('tubesift-toolbar')).toHaveCount(1);
-  await expect(page.getByText('4 eligible videos loaded · Local results only')).toBeVisible();
+  await expect(page.getByText('4 videos loaded so far · Scroll to load more')).toBeVisible();
 
   const original = await visualTitles(page);
   expect(original).toEqual([
@@ -81,7 +81,9 @@ test('filters are keyboard-operable with inline validation', async ({ context })
 
   await page.getByLabel('Maximum views').fill('');
   await page.getByRole('button', { name: 'Apply filters' }).click();
-  await expect(page.getByText('Showing 1 of 4 loaded videos · Local results only')).toBeVisible();
+  await expect(
+    page.getByText('Showing 1 of 4 videos loaded so far · Scroll to load more'),
+  ).toBeVisible();
   await expect(filters).toBeFocused();
   await expect(page.getByRole('list', { name: 'Active filters' })).toContainText(
     'At least 1M views',

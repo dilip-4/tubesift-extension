@@ -10,6 +10,9 @@ import {
   appendSection,
   channel,
   continuation,
+  lockupMix,
+  lockupPlaylist,
+  lockupVideo,
   mount,
   playlist,
   promotedVideo,
@@ -205,6 +208,76 @@ describe('SearchSession — sorting', () => {
     limited.session.setSort('views-desc');
     expect(limited.session.snapshot().sortMode).toBe('original');
     expect(limited.list.hasAttribute(ACTIVE_ATTR)).toBe(false);
+  });
+});
+
+describe('SearchSession — newer lockup layout', () => {
+  const lockupPage = (): string =>
+    searchPage([
+      section([
+        lockupVideo({
+          id: 'lock000000A',
+          meta: ['476K', '8h ago'],
+          duration: '15:13',
+          newBadge: true,
+        }),
+        shortsShelf(['short000001']),
+        lockupVideo({ id: 'lock000000B', meta: ['48K', '4h ago'], duration: '3:10' }),
+        lockupPlaylist('playlist001'),
+        lockupMix('mixmixmix01'),
+        lockupVideo({ id: 'lock000000C', meta: ['2.1M', '2y ago'], duration: '1:02:00' }),
+        lockupVideo({ id: 'lock000000D', meta: [], duration: '9:00' }),
+      ]),
+      continuation(),
+    ]);
+
+  it('sorts lockup videos and keeps the playlist and Shorts shelf in place', () => {
+    const h = setup({}, lockupPage());
+    expect(h.session.snapshot()).toMatchObject({
+      status: 'ready',
+      eligibleCount: 4,
+      unsortedPlaylistCount: 2,
+    });
+    h.session.setSort('date-desc');
+    expect(visualVideoIds(h.list)).toEqual([
+      'lock000000B',
+      'lock000000A',
+      'lock000000C',
+      'lock000000D',
+    ]);
+    h.session.setSort('date-asc');
+    expect(visualVideoIds(h.list)).toEqual([
+      'lock000000C',
+      'lock000000A',
+      'lock000000B',
+      'lock000000D',
+    ]);
+    h.session.setSort('views-desc');
+    expect(visualVideoIds(h.list)).toEqual([
+      'lock000000C',
+      'lock000000A',
+      'lock000000B',
+      'lock000000D',
+    ]);
+    const playlistEl = h.list.querySelector('.content-id-PLsynthetic')?.parentElement;
+    expect(playlistEl?.getAttribute('style') ?? '').not.toContain('order');
+    const mixEl = h.list.querySelector('.content-id-RDmixmixmix01')?.parentElement;
+    expect(mixEl?.getAttribute('style') ?? '').not.toContain('order');
+    h.session.pause();
+    expect(h.session.snapshot().unsortedPlaylistCount).toBe(0);
+    expect(
+      h.list.querySelector('grid-shelf-view-model')?.getAttribute('style') ?? '',
+    ).not.toContain('order');
+  });
+
+  it('filters lockup videos by duration and restores them exactly', () => {
+    const h = setup({}, lockupPage());
+    const before = h.list.innerHTML;
+    h.session.applyFilters({ ...NO_FILTERS, minDurationSeconds: 600 });
+    expect(h.session.snapshot().visibleCount).toBe(2);
+    h.session.resetAll();
+    h.session.dispose();
+    expect(h.list.innerHTML).toBe(before);
   });
 });
 

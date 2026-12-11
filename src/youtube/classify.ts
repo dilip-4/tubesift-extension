@@ -23,7 +23,8 @@ export function classifyResult(element: Element): ResultKind {
     case yt.tags.video:
       return 'video';
     case yt.tags.playlistLockup:
-      return 'playlist';
+      // The same element renders single videos (newer layout) and playlists, mixes and courses.
+      return isVideoLockup(element) ? 'video' : 'playlist';
     case yt.tags.channel:
       return 'channel';
     case yt.tags.gridShelf:
@@ -40,6 +41,21 @@ function isConfidentShortsShelf(shelf: Element): boolean {
   if (links.length === 0) return false;
   for (const link of links) {
     if (!isShortsPath(link.getAttribute('href'))) return false;
+  }
+  return true;
+}
+
+/**
+ * A lockup is a video only when its main link opens one video (`/watch?v=` or `/shorts/`) and
+ * nothing in it points at a playlist. Anything uncertain stays a preserved playlist.
+ */
+export function isVideoLockup(lockup: Element): boolean {
+  const main =
+    lockup.querySelector(yt.lockup.titleLink) ?? lockup.querySelector(yt.lockup.contentLink);
+  const href = main?.getAttribute('href') ?? null;
+  if (href === null || !/^\/(?:watch\?|shorts\/)/.test(href)) return false;
+  for (const link of lockup.querySelectorAll('a[href]')) {
+    if (/[?&]list=|^\/playlist\b/.test(link.getAttribute('href') ?? '')) return false;
   }
   return true;
 }

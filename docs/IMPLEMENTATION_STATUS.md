@@ -125,7 +125,7 @@ Maintainer decisions approved on 2026-12-11:
 - **Settle window** (`SearchSessionOptions.settleMs`, 2 s in production): until the user issues a command, results YouTube stamps right after a search are folded into the default sort. Later results are reported as new. This addresses the Phase 3 finding.
 - `src/ui/toolbar/`: toolbar, filter panel and mount helper.
   - Toolbar controls: brand, Sort by, Filters (with an active-count badge), Hide Shorts switch, Reset, Pause/Resume, and an About explanation.
-  - Below the bar: a counter (for example "Showing 24 of 38 loaded videos · Local results only") and removable filter chips.
+  - Below the bar: a counter (for example "Showing 24 of 38 videos loaded so far · Scroll to load more"; the scroll hint makes clear that only the results YouTube has loaded are sorted, and "N Mixes and playlists not sorted" explains why a page full of Mix cards gives a low video count) and removable filter chips.
   - Status notices: new results with "Reapply sorting", unknown values listed last, unavailable view counts, unsupported language, all filtered out with "Clear filters", paused with "Resume", and unreadable results or missing results list with "Try again".
   - A dismissible onboarding note with the spec's wording.
   - Filter panel: views (accepts 10000, 10,000, 10K, 1.5M) and durations in minutes, validated by core. Errors appear inline, linked with `aria-describedby`; focus moves to the first invalid field, and invalid ranges are never applied. Escape closes the panel and returns focus to Filters.
@@ -155,6 +155,18 @@ Maintainer decisions approved on 2026-12-11:
 - **Toolbar crash:** a React error boundary pauses TubeSift, which restores YouTube's original results. It then shows a one-line note instead of a broken or vanished toolbar.
 - **Extension reload:** `SettingsStore.dispose()` tolerates an already-invalidated extension context.
 - **Popup bundle:** Vite's module-preload polyfill put a `fetch` call into the bundle. It is now disabled (Chrome 138+ supports modulepreload natively), and neither bundle contains `fetch`.
+
+**Second result layout (found by live testing, 2026-12-11).**
+
+- **What happened:** on a signed-in account, YouTube renders search videos as `yt-lockup-view-model` cards instead of `ytd-video-renderer`. TubeSift classified them as playlists, found 0 videos, and showed "couldn't read the current search results". The original page was kept intact.
+- **Not reproducible here:** the built-in browser, which is signed out, still receives `ytd-video-renderer`.
+- **Fix:**
+  - The adapter now reads both layouts.
+  - A lockup is a video only if its main link is a plain `/watch?v=` or `/shorts/` link, and no link in it carries `list=` or `/playlist`. Anything else stays a preserved playlist.
+  - The card details come from the lockup's own elements (detail in TD20).
+  - Every lockup selector has a fallback to YouTube's earlier BEM class names and to structure.
+- **Tests:** fixtures modelled on a sanitised outline cover classification, extraction (including the label fallbacks, live and upcoming, and Shorts), late-filled durations, and sorting, filtering and exact restoration of a lockup-only page.
+- **Unconfirmed:** live and upcoming detection in lockups (a "LIVE" or "UPCOMING" badge) is inferred, not yet observed.
 
 **Security and permissions audit**, 2026-12-11:
 
@@ -296,27 +308,28 @@ After sorting by Most viewed, a check of the on-screen order confirmed it: all 2
 
 ## Key technical decisions
 
-| ID   | Decision                                                                                                  | Rationale                                                                                                                          |
-| ---- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| TD1  | CSS `order` and `display: contents` flattening; no DOM moves                                              | DOM moves conflict with YouTube's element pooling (corruption observed), and they cost about 5 ms per element. Approved as D1.     |
-| TD2  | Clear on `yt-navigate-start` and `popstate` (capture phase); initialise on `yt-navigate-finish`           | This matches the observed event order: Back emits no navigate-start.                                                               |
-| TD3  | Skip `[hidden]` items                                                                                     | YouTube keeps stale pooled cards hidden in the container.                                                                          |
-| TD4  | Sponsored nodes receive no TubeSift writes; their position comes from a stylesheet `sibling-index()` rule | Compliance (P4); verified.                                                                                                         |
-| TD5  | No background service worker; `storage` permission only                                                   | Not needed.                                                                                                                        |
-| TD6  | TypeScript 6.0.3, not 7.0                                                                                 | typescript-eslint 8.75 supports only `typescript >=4.8.4 <6.1.0`.                                                                  |
-| TD7  | `minimum_chrome_version: 138`                                                                             | Required for CSS `sibling-index()`.                                                                                                |
-| TD8  | The popup receives the manifest version as a prop                                                         | The fake browser in tests does not implement `getManifest`, and the prop keeps the component pure.                                 |
-| TD9  | E2E serves youtube.com from fixtures through `context.route`                                              | It needs no test-only content-script match, and CI never contacts YouTube.                                                         |
-| TD10 | Sorted videos fill only the slots videos held natively                                                    | Sponsored results, shelves, playlists and channels keep their exact positions, with no writes to them (P4)                         |
-| TD11 | Late-loaded videos are not re-sorted unless auto-reapply is on                                            | The list never jumps under the user; the snapshot reports `newSinceSortCount` for the UI                                           |
-| TD12 | Occurrence identity is per element plus content signature, not per video ID                               | Duplicates stay distinct, and re-stamped pooled elements are detected                                                              |
-| TD13 | Own shadow-root mount with `?inline` CSS instead of WXT `createShadowRootUi`                              | WXT loads the CSS with `fetch` and needs `web_accessible_resources`; both conflict with the no-network rule and the manifest audit |
-| TD14 | Open shadow root                                                                                          | It isolates styles only. Playwright and axe can reach the controls, and nothing in the toolbar is secret                           |
-| TD15 | Toolbar Pause is per tab; the popup's Enable switch is global                                             | This matches the spec's "Pause: temporarily restore the native page without deleting saved preferences"                            |
-| TD16 | Settle window of 2 s for the default sort                                                                 | YouTube stamps the first page in several steps after a search (Phase 3 finding)                                                    |
-| TD17 | Separate `accentUi` token (#c73e29)                                                                       | The brand red does not meet WCAG AA as text or behind white text                                                                   |
-| TD18 | Ignore URL fallbacks during an announced YouTube navigation (10 s cap)                                    | Avoids sorting the previous query's pooled cards when the URL changes before re-stamping                                           |
-| TD19 | Error boundary pauses the session                                                                         | A UI crash must leave the native page intact, not half-sorted                                                                      |
+| ID   | Decision                                                                                                  | Rationale                                                                                                                                                                   |
+| ---- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TD1  | CSS `order` and `display: contents` flattening; no DOM moves                                              | DOM moves conflict with YouTube's element pooling (corruption observed), and they cost about 5 ms per element. Approved as D1.                                              |
+| TD2  | Clear on `yt-navigate-start` and `popstate` (capture phase); initialise on `yt-navigate-finish`           | This matches the observed event order: Back emits no navigate-start.                                                                                                        |
+| TD3  | Skip `[hidden]` items                                                                                     | YouTube keeps stale pooled cards hidden in the container.                                                                                                                   |
+| TD4  | Sponsored nodes receive no TubeSift writes; their position comes from a stylesheet `sibling-index()` rule | Compliance (P4); verified.                                                                                                                                                  |
+| TD5  | No background service worker; `storage` permission only                                                   | Not needed.                                                                                                                                                                 |
+| TD6  | TypeScript 6.0.3, not 7.0                                                                                 | typescript-eslint 8.75 supports only `typescript >=4.8.4 <6.1.0`.                                                                                                           |
+| TD7  | `minimum_chrome_version: 138`                                                                             | Required for CSS `sibling-index()`.                                                                                                                                         |
+| TD8  | The popup receives the manifest version as a prop                                                         | The fake browser in tests does not implement `getManifest`, and the prop keeps the component pure.                                                                          |
+| TD9  | E2E serves youtube.com from fixtures through `context.route`                                              | It needs no test-only content-script match, and CI never contacts YouTube.                                                                                                  |
+| TD10 | Sorted videos fill only the slots videos held natively                                                    | Sponsored results, shelves, playlists and channels keep their exact positions, with no writes to them (P4)                                                                  |
+| TD11 | Late-loaded videos are not re-sorted unless auto-reapply is on                                            | The list never jumps under the user; the snapshot reports `newSinceSortCount` for the UI                                                                                    |
+| TD12 | Occurrence identity is per element plus content signature, not per video ID                               | Duplicates stay distinct, and re-stamped pooled elements are detected                                                                                                       |
+| TD13 | Own shadow-root mount with `?inline` CSS instead of WXT `createShadowRootUi`                              | WXT loads the CSS with `fetch` and needs `web_accessible_resources`; both conflict with the no-network rule and the manifest audit                                          |
+| TD14 | Open shadow root                                                                                          | It isolates styles only. Playwright and axe can reach the controls, and nothing in the toolbar is secret                                                                    |
+| TD15 | Toolbar Pause is per tab; the popup's Enable switch is global                                             | This matches the spec's "Pause: temporarily restore the native page without deleting saved preferences"                                                                     |
+| TD16 | Settle window of 2 s for the default sort                                                                 | YouTube stamps the first page in several steps after a search (Phase 3 finding)                                                                                             |
+| TD17 | Separate `accentUi` token (#c73e29)                                                                       | The brand red does not meet WCAG AA as text or behind white text                                                                                                            |
+| TD18 | Ignore URL fallbacks during an announced YouTube navigation (10 s cap)                                    | Avoids sorting the previous query's pooled cards when the URL changes before re-stamping                                                                                    |
+| TD19 | Error boundary pauses the session                                                                         | A UI crash must leave the native page intact, not half-sorted                                                                                                               |
+| TD20 | Support both `ytd-video-renderer` and `yt-lockup-view-model` video cards                                  | YouTube serves the lockup layout to some accounts; the details come from the lockup title link, `ytContentMetadataViewModelMetadataText` spans and the bottom-overlay badge |
 
 ## Measurements (Phase 0 prototype, not the final product)
 

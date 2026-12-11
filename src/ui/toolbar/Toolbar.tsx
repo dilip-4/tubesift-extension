@@ -6,11 +6,11 @@ import { countActiveFilters, listActiveFilters } from '@/core/filtering/filter';
 import { isSortMode, SORT_MODES } from '@/core/sorting/sort';
 import { BrandMark } from '../shared/BrandMark';
 import {
-  counterText,
   filterChipLabel,
   LOCAL_ONLY_EXPLANATION,
   notices,
   ONBOARDING_MESSAGE,
+  statusLineText,
   SORT_LABELS,
   type NoticeAction,
 } from '../shared/format';
@@ -90,7 +90,7 @@ export function Toolbar({ state, commands, scheme }: ToolbarProps) {
     state.phase === 'waiting'
       ? 'Looking for loaded results…'
       : snapshot
-        ? `${counterText(snapshot)} · Local results only`
+        ? statusLineText(snapshot)
         : '';
 
   return (
