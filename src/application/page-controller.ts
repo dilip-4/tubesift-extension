@@ -39,6 +39,8 @@ export interface PageControllerDeps {
   readonly localeSupported: () => boolean;
   /** See SearchSessionOptions.settleMs. */
   readonly settleMs: number;
+  /** Reports unexpected failures without personal data. */
+  readonly reportError?: (context: string, error: unknown) => void;
 }
 
 type Listener = (state: PageState) => void;
@@ -84,6 +86,7 @@ export class PageController {
       onStateChange: (lifecycleState) => {
         this.onLifecycle(lifecycleState);
       },
+      ...(deps.reportError ? { reportError: deps.reportError } : {}),
     });
   }
 
@@ -173,8 +176,7 @@ export class PageController {
 
   /** Starts a fresh session for the current page (after an error or a missing results list). */
   retry(): void {
-    this.lifecycle.leave();
-    this.lifecycle.syncWithUrl(this.deps.win.location.href);
+    this.lifecycle.restart(this.deps.win.location.href);
   }
 
   dismissOnboarding(): void {
@@ -188,7 +190,15 @@ export class PageController {
     this.detachSession();
     if (lifecycleState.kind === 'active') {
       this.session = lifecycleState.session;
-      this.unsubscribeSession = lifecycleState.session.subscribe((snapshot) => {
+      const session = lifecycleState.session;
+      this.unsubscribeSession = session.subscribe((snapshot) => {
+        if (snapshot.status === 'disposed' && this.session === session) {
+          // The session ended on its own (YouTube replaced the results list): start a new one.
+          queueMicrotask(() => {
+            if (this.session === session) this.lifecycle.restart(this.deps.win.location.href);
+          });
+          return;
+        }
         this.patch({
           session: snapshot,
           showOnboarding: !this.state.settings.onboardingDismissed && snapshot.eligibleCount > 0,
@@ -209,7 +219,7 @@ export class PageController {
       showOnboarding: this.state.showOnboarding && !settings.onboardingDismissed,
     });
     if (settings.enabled !== previous.enabled) {
-      if (settings.enabled) this.lifecycle.syncWithUrl(this.deps.win.location.href);
+      if (settings.enabled) this.lifecycle.restart(this.deps.win.location.href);
       else this.lifecycle.leave();
     }
     if (settings.autoReapply !== previous.autoReapply) {

@@ -311,6 +311,12 @@
   cursor: pointer;
 }
 
+.ts-crash {
+  margin: 8px 0;
+  color: var(--ts-text-muted);
+  font-size: var(--ts-size-sm);
+}
+
 .ts-visually-hidden {
   position: absolute;
   width: 1px;

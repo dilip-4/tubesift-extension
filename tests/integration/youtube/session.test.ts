@@ -346,6 +346,15 @@ describe('SearchSession — restoration', () => {
 });
 
 describe('SearchSession — dynamic results', () => {
+  it('disposes on the next command if the list was detached, restoring nothing stale', () => {
+    const h = setup();
+    h.session.setSort('views-desc');
+    h.list.remove();
+    h.session.setSort('views-asc');
+    expect(h.session.snapshot().status).toBe('disposed');
+    expect(h.list.querySelector('[style*="order"]')).toBeNull();
+  });
+
   it('detects new results without reordering them, then reapplies on request', async () => {
     const h = setup();
     h.session.setSort('views-desc');

@@ -216,6 +216,89 @@ describe('SearchLifecycle', () => {
   });
 });
 
+describe('SearchLifecycle — hardening', () => {
+  it('ignores URL fallbacks while YouTube is mid-navigation (stale list is being re-stamped)', async () => {
+    setUrl('/results?search_query=a');
+    mount(PAGE);
+    const { lifecycle, states } = createLifecycle();
+    lifecycle.start();
+    await flush();
+    document.dispatchEvent(new CustomEvent('yt-navigate-start'));
+    setUrl('/results?search_query=b');
+    lifecycle.syncWithUrl(window.location.href); // e.g. wxt:locationchange firing early
+    await flush();
+    expect(lifecycle.currentSession).toBeNull();
+    document.dispatchEvent(new CustomEvent('yt-navigate-finish'));
+    await flush();
+    expect(lifecycle.currentSession).not.toBeNull();
+    expect(states.filter((s) => s.kind === 'active')).toHaveLength(2);
+    lifecycle.stop();
+  });
+
+  it('falls back to the URL if YouTube never finishes an announced navigation', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      setUrl('/results?search_query=a');
+      mount(PAGE);
+      const { lifecycle } = createLifecycle();
+      lifecycle.start();
+      await flush();
+      document.dispatchEvent(new CustomEvent('yt-navigate-start'));
+      setUrl('/results?search_query=b');
+      vi.setSystemTime(Date.now() + 11_000);
+      lifecycle.syncWithUrl(window.location.href);
+      await flush();
+      expect(lifecycle.currentSession).not.toBeNull();
+      lifecycle.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('restart() starts a fresh session immediately, or leaves on unsupported pages', async () => {
+    setUrl('/results?search_query=a');
+    mount(PAGE);
+    const { lifecycle } = createLifecycle();
+    lifecycle.start();
+    await flush();
+    const first = lifecycle.currentSession;
+    document.dispatchEvent(new CustomEvent('yt-navigate-start'));
+    lifecycle.restart(window.location.href);
+    await flush();
+    expect(lifecycle.currentSession).not.toBe(first);
+    expect(lifecycle.currentSession).not.toBeNull();
+    setUrl('/watch?v=x');
+    lifecycle.restart(window.location.href);
+    expect(lifecycle.currentSession).toBeNull();
+    lifecycle.stop();
+  });
+
+  it('reports a failed session start as not-found and keeps the page intact', async () => {
+    setUrl('/results?search_query=a');
+    mount(PAGE);
+    const pristine = document.body.innerHTML;
+    const states: LifecycleState[] = [];
+    const errors: unknown[] = [];
+    const lifecycle = new SearchLifecycle({
+      win: window,
+      isSupportedUrl: () => true,
+      findResultsList: (signal) =>
+        waitForElement(document, yt.resultsList, { timeoutMs: 200, signal }),
+      createSession: () => {
+        throw new Error('boom');
+      },
+      onStateChange: (state) => states.push(state),
+      reportError: (_c, e) => errors.push(e),
+    });
+    lifecycle.start();
+    await flush();
+    expect(states.map((s) => s.kind)).toEqual(['waiting', 'not-found']);
+    expect(errors).toHaveLength(1);
+    expect(document.body.innerHTML).toBe(pristine);
+    lifecycle.stop();
+  });
+});
+
 describe('watchNavigation', () => {
   it('stops listening when the signal aborts', () => {
     const controller = new AbortController();

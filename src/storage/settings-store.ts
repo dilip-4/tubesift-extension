@@ -90,7 +90,11 @@ export class SettingsStore {
   }
 
   dispose(): void {
-    if (this.watching) this.area.onChanged.removeListener(this.onStorageChanged);
+    try {
+      if (this.watching) this.area.onChanged.removeListener(this.onStorageChanged);
+    } catch {
+      // The extension context may already be invalidated; nothing is left to detach then.
+    }
     this.watching = false;
     this.listeners.clear();
   }

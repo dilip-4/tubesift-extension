@@ -62,6 +62,9 @@ export default defineContentScript({
       canSort: supportsVisualSort(CSS),
       localeSupported: () => parserFor().supported,
       settleMs: SETTLE_MS,
+      reportError: (context, error) => {
+        warn(`${context} failed: ${error instanceof Error ? error.name : 'unknown error'}`);
+      },
     });
 
     // ---- Theme: "System" follows YouTube's own light/dark theme -------------------------------
@@ -101,7 +104,9 @@ export default defineContentScript({
         if (pendingMount !== attempt) return;
         pendingMount = null;
         if (anchor && controller.getState().phase !== 'inactive') {
-          toolbar = mountToolbar(anchor, controller, darkMode);
+          toolbar = mountToolbar(anchor, controller, darkMode, (error) => {
+            warn(`toolbar failed: ${error instanceof Error ? error.name : 'unknown error'}`);
+          });
         }
       });
     };

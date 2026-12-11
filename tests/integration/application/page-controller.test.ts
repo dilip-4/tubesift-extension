@@ -226,6 +226,21 @@ describe('PageController', () => {
     expect(current.list.querySelector('[style*="order"]')).toBeNull();
   });
 
+  it('starts a new session when YouTube replaces the results list', async () => {
+    current = await start({ defaultSort: 'views-desc' });
+    const before = current.controller.getState().session;
+    current.list.closest('ytd-section-list-renderer')?.remove();
+    const fresh = mount(PAGE);
+    current.controller.setSort('views-asc'); // any render notices the detached list
+    await flush();
+    await flush();
+    const state = current.controller.getState();
+    expect(state.phase).toBe('active');
+    expect(state.session).not.toBe(before);
+    expect(state.session?.status).toBe('ready');
+    expect(visualVideoIds(fresh)[0]).toBe('vid0000000B'); // default sort applied to the new list
+  });
+
   it('commands are harmless without a session', async () => {
     window.history.replaceState({}, '', '/watch?v=x');
     current = await start();

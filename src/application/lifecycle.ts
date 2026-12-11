@@ -14,7 +14,16 @@ export interface LifecycleDeps {
   readonly findResultsList: (signal: AbortSignal) => Promise<Element | null>;
   readonly createSession: (list: Element, sessionId: string) => SearchSession;
   readonly onStateChange: (state: LifecycleState) => void;
+  /** Reports unexpected failures without personal data. */
+  readonly reportError?: (context: string, error: unknown) => void;
+  /**
+   * How long to trust an announced navigation (`yt-navigate-start`/`popstate`) to be followed by
+   * `yt-navigate-finish` before URL-based fallbacks may start a session again.
+   */
+  readonly navigationTimeoutMs?: number;
 }
+
+const DEFAULT_NAVIGATION_TIMEOUT_MS = 10_000;
 
 /**
  * One search session per supported search-results URL visit. On every navigation the previous
@@ -27,6 +36,8 @@ export class SearchLifecycle {
   private sessionUrl: string | null = null;
   private pending: AbortController | null = null;
   private readonly lifetime = new AbortController();
+  /** Set between YouTube announcing a navigation and finishing it (see syncWithUrl). */
+  private navigatingUntil = 0;
 
   constructor(private readonly deps: LifecycleDeps) {}
 
@@ -35,9 +46,12 @@ export class SearchLifecycle {
       this.deps.win,
       {
         leave: () => {
+          this.navigatingUntil =
+            Date.now() + (this.deps.navigationTimeoutMs ?? DEFAULT_NAVIGATION_TIMEOUT_MS);
           this.leave();
         },
         enter: (url) => {
+          this.navigatingUntil = 0;
           void this.enter(url);
         },
       },
@@ -48,14 +62,24 @@ export class SearchLifecycle {
 
   /**
    * Fallback for navigations YouTube did not announce with its own events (e.g. WXT's
-   * `wxt:locationchange`). A no-op when the current session already belongs to `url`.
+   * `wxt:locationchange`). A no-op when the current session already belongs to `url`, and while
+   * YouTube is mid-navigation: the URL changes before the new results are stamped into the same
+   * list element, so starting then would sort stale cards. `yt-navigate-finish` starts it instead.
    */
   syncWithUrl(url: string): void {
     if (!this.deps.isSupportedUrl(url)) {
       if (this.sessionUrl !== null) this.leave();
       return;
     }
+    if (Date.now() < this.navigatingUntil) return;
     if (url !== this.sessionUrl) void this.enter(url);
+  }
+
+  /** Starts a fresh session for `url` now (user-initiated: retry or re-enable). */
+  restart(url: string): void {
+    this.navigatingUntil = 0;
+    if (this.deps.isSupportedUrl(url)) void this.enter(url);
+    else this.leave();
   }
 
   /** Disposes the current session (if any) and cancels a pending start. Idempotent. */
@@ -98,9 +122,18 @@ export class SearchLifecycle {
       this.deps.onStateChange({ kind: 'not-found', sessionId });
       return;
     }
-    const session = this.deps.createSession(list, sessionId);
-    this.session = session;
-    session.start();
+    let session: SearchSession;
+    try {
+      session = this.deps.createSession(list, sessionId);
+      this.session = session;
+      session.start();
+    } catch (error) {
+      this.deps.reportError?.('session start', error);
+      this.session?.dispose();
+      this.session = null;
+      this.deps.onStateChange({ kind: 'not-found', sessionId });
+      return;
+    }
     this.deps.onStateChange({ kind: 'active', sessionId, session });
   }
 }

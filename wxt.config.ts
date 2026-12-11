@@ -11,6 +11,9 @@ export default defineConfig({
   manifestVersion: 3,
   // e2e builds go to their own folder so they can never be zipped or shipped by mistake.
   outDir: isE2E ? '.output-e2e' : '.output',
+  // Chrome 138+ supports <link rel="modulepreload"> natively; Vite's polyfill would add a
+  // `fetch` call to the popup bundle for no benefit.
+  vite: () => ({ build: { modulePreload: { polyfill: false } } }),
   manifest: {
     name: brand.name,
     description: brand.shortDescription,

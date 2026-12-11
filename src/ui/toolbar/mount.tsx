@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { PageController, PageState } from '@/application/page-controller';
 import { themeStylesheet, type ColorScheme } from '@/branding/css-variables';
 import { Toolbar } from './Toolbar';
+import { ToolbarErrorBoundary } from './ToolbarErrorBoundary';
 import toolbarCss from './toolbar.css?inline';
 
 export const TOOLBAR_HOST_TAG = 'tubesift-toolbar';
@@ -56,6 +57,7 @@ export function mountToolbar(
   anchor: Element,
   controller: ToolbarController,
   darkMode: DarkModeSource,
+  onError?: (error: unknown) => void,
 ): MountedToolbar {
   const doc = anchor.ownerDocument;
   for (const stale of doc.querySelectorAll(TOOLBAR_HOST_TAG)) stale.remove();
@@ -76,7 +78,15 @@ export function mountToolbar(
   const root = createRoot(container);
   root.render(
     <StrictMode>
-      <ToolbarApp controller={controller} darkMode={darkMode} />
+      <ToolbarErrorBoundary
+        onCrash={(error) => {
+          onError?.(error);
+          // Pausing restores YouTube's original order and visibility.
+          controller.pause();
+        }}
+      >
+        <ToolbarApp controller={controller} darkMode={darkMode} />
+      </ToolbarErrorBoundary>
     </StrictMode>,
   );
 

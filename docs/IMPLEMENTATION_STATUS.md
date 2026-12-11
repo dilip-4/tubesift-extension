@@ -1,10 +1,10 @@
 # TubeSift — Implementation Status
 
-_Last updated: 2026-12-11 (Phase 4)_
+_Last updated: 2026-12-11 (Phase 5)_
 
 ## Current phase
 
-**Phase 4 (product UI) is COMPLETE. Next: Phase 5, hardening and the live acceptance run with the packaged extension.**
+**Phase 5 (hardening) is IN PROGRESS. All work that can be done here is complete. The live acceptance run ([LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md)) is NOT TESTED and needs the maintainer to load the unpacked extension in Chrome. Phase 6 follows.**
 
 Maintainer decisions approved on 2026-12-11:
 
@@ -140,9 +140,40 @@ Maintainer decisions approved on 2026-12-11:
 - **Accent colour**: the token contrast test found that brand red `#d6452f` reaches only 4.42:1 on white. A UI accent `#c73e29` (5.06:1) is now used for text and buttons. The brand red stays in the icon.
 - **E2E suite rewritten** for the toolbar. The Phase 3 removal of `data-tubesift-eligible-page` would otherwise have failed CI. It adds sort, Hide Shorts, Reset, keyboard filters with validation, SPA cleanup, and axe checks of the toolbar and popup. The fixture now follows the observed structure (`#container > #header`, `#primary`).
 
+### Phase 5: Hardening
+
+**Stale-card race on SPA navigation (fixed).** `wxt:locationchange` polls the URL and can fire after `yt-navigate-start` but before YouTube re-stamps the new results into the same pooled list. The lifecycle would then have started a session on the previous query's cards. Now:
+
+- URL fallbacks are ignored between `yt-navigate-start` and `yt-navigate-finish`.
+- A 10 s timeout means a navigation that never finishes cannot block TubeSift forever.
+- Retry and re-enabling from the popup use an explicit `restart()`, which is not blocked.
+
+**Other fixes:**
+
+- **Results list replaced by YouTube:** a session whose list is detached disposes itself on its next render. The page controller then starts a fresh session with the default settings, instead of keeping a dead one.
+- **Session start failure:** an exception now gives the not-found state with "Try again", and is reported as a data-free warning. The page is untouched.
+- **Toolbar crash:** a React error boundary pauses TubeSift, which restores YouTube's original results. It then shows a one-line note instead of a broken or vanished toolbar.
+- **Extension reload:** `SettingsStore.dispose()` tolerates an already-invalidated extension context.
+- **Popup bundle:** Vite's module-preload polyfill put a `fetch` call into the bundle. It is now disabled (Chrome 138+ supports modulepreload natively), and neither bundle contains `fetch`.
+
+**Security and permissions audit**, 2026-12-11:
+
+| Check                                                                                                                                                                                                          | Result                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/` search for fetch, XHR, WebSocket, sendBeacon, EventSource, eval, `new Function`, innerHTML/outerHTML/insertAdjacentHTML/dangerouslySetInnerHTML, `document.cookie`, local/sessionStorage, importScripts | PASS: none                                                                                                                                                        |
+| Built bundles: `fetch(`, XHR, WebSocket, sendBeacon, `eval(`, `new Function`, `document.cookie`                                                                                                                | PASS: none                                                                                                                                                        |
+| URLs in the built bundles                                                                                                                                                                                      | PASS: only XML namespace strings, React's error-decoder text and `https://www.youtube.com` (URL parsing); none is requested                                       |
+| `npm audit --omit=dev`                                                                                                                                                                                         | PASS: 0 vulnerabilities. Runtime dependencies are only `react` and `react-dom`                                                                                    |
+| Manifest                                                                                                                                                                                                       | PASS: permissions `["storage"]`; content script on `https://www.youtube.com/*`; no background worker, `web_accessible_resources`, host permissions or remote code |
+
+Why each permission is needed:
+
+- `storage`: saves the user's settings on this device (sort default, remembered filters if opted in, appearance, onboarding dismissed). No queries, history or results are stored.
+- The content-script match `https://www.youtube.com/*`: lets TubeSift see SPA navigation into search results. It does nothing on other pages.
+
 ## Pending
 
-- [ ] Phase 5: hardening, performance measurements and the live acceptance run.
+- [ ] Phase 5: the live acceptance run with the packaged extension (maintainer action needed to install it).
 - [ ] Phase 6: release documents and the final package.
 
 ## Test results (Phase 1)
@@ -229,6 +260,40 @@ Interactive UI check, 2026-12-11. The real controller, sessions, renderer and to
 - **`html[dark]` set:** the toolbar switched to the dark palette live.
 - **Pause:** YouTube's order came back with no TubeSift attributes, and controls were disabled. Resume reapplied the sort and filters.
 
+## Test results (Phase 5)
+
+| Check                                       | Result          | Notes                                                                                                                                                                                                                         |
+| ------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                             | PASS            | 21 files, 413 tests (8 new: navigation race, timeout fallback, restart, failed start, detached list, list replacement, error boundary ×2)                                                                                     |
+| Coverage                                    | PASS            | All files: statements 96.56%, branches 92.33%; core branch threshold met                                                                                                                                                      |
+| e2e build                                   | PASS            | `npm run build:e2e` compiles                                                                                                                                                                                                  |
+| `npm run test:e2e`                          | BLOCKED locally | Same Playwright launch failure; CI runs it                                                                                                                                                                                    |
+| Performance in Chromium                     | PASS            | See below                                                                                                                                                                                                                     |
+| Live acceptance with the packaged extension | NOT TESTED      | The built-in browser cannot load extensions. Live YouTube also refused to load the bundled UI from localhost (`Failed to fetch`), so it could not be injected for a test. Checklist: [LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md) |
+
+**Performance**, measured 2026-12-11.
+
+- **Environment:** the Claude desktop app's built-in Chromium (Chrome/156, Windows 11), on a localhost page.
+- **What was timed:** the real controller, sessions, renderer and toolbar, using 200 synthetic video cards in 10 sections, 5% of them without a view count. Each operation was run 15 times and timed through a forced layout, so the figures include style recalculation.
+
+| Operation (200 cards)                           | Median                | Max           | Target     |
+| ----------------------------------------------- | --------------------- | ------------- | ---------- |
+| Sort: views ↓ / views ↑                         | 16.4 / 2.7 ms         | 22.6 / 6.7 ms | ≤ 200 ms   |
+| Sort: date ↓ / date ↑ / duration ↑ / duration ↓ | 2.0–2.1 ms            | ≤ 5.9 ms      | ≤ 200 ms   |
+| Original order                                  | 1.4 ms                | 3.4 ms        | ≤ 200 ms   |
+| Filter (min 100K + no Shorts) / clear filters   | 1.6 / 3.1 ms          | 3.9 / 5.0 ms  | ≤ 200 ms   |
+| Reset all                                       | 15.5 ms               | 23.2 ms       | ≤ 200 ms   |
+| Toolbar mount to first painted frame            | 112.9 ms (single run) | n/a           | ≤ 500 ms   |
+| DOM mutations while idle, 3 s                   | 0                     | n/a           | negligible |
+| Pure sort of 200 records (Vitest, Node)         | see Phase 2           | n/a           | ≤ 20 ms    |
+
+After sorting by Most viewed, a check of the on-screen order confirmed it: all 200 cards were in descending order of views, with the 9 unknown values last.
+
+**Caveats:**
+
+- Synthetic cards are much lighter than YouTube's, so real pages will take longer to lay out.
+- The toolbar mount figure is a single cold run.
+
 ## Key technical decisions
 
 | ID   | Decision                                                                                                  | Rationale                                                                                                                          |
@@ -250,6 +315,8 @@ Interactive UI check, 2026-12-11. The real controller, sessions, renderer and to
 | TD15 | Toolbar Pause is per tab; the popup's Enable switch is global                                             | This matches the spec's "Pause: temporarily restore the native page without deleting saved preferences"                            |
 | TD16 | Settle window of 2 s for the default sort                                                                 | YouTube stamps the first page in several steps after a search (Phase 3 finding)                                                    |
 | TD17 | Separate `accentUi` token (#c73e29)                                                                       | The brand red does not meet WCAG AA as text or behind white text                                                                   |
+| TD18 | Ignore URL fallbacks during an announced YouTube navigation (10 s cap)                                    | Avoids sorting the previous query's pooled cards when the URL changes before re-stamping                                           |
+| TD19 | Error boundary pauses the session                                                                         | A UI crash must leave the native page intact, not half-sorted                                                                      |
 
 ## Measurements (Phase 0 prototype, not the final product)
 

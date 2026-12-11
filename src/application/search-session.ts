@@ -217,6 +217,11 @@ export class SearchSession {
     fromPageChange?: boolean;
   }): void {
     if (this.status === 'disposed') return;
+    if (!this.deps.list.isConnected) {
+      // YouTube replaced the whole results list; the owner starts a new session.
+      this.dispose();
+      return;
+    }
     if (!fromPageChange) this.observer.discardPending();
     try {
       const scan = this.deps.registry.scan(this.deps.list);
