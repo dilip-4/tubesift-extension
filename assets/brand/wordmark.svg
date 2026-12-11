@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 128" role="img" aria-label="TubeSift">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#1c1f23"/>
+  <rect x="24" y="30" width="80" height="14" rx="7" fill="#eef0f2"/>
+  <rect x="36" y="57" width="56" height="14" rx="7" fill="#eef0f2"/>
+  <rect x="50" y="84" width="28" height="14" rx="7" fill="#d6452f"/>
+  <text x="150" y="86" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="64" font-weight="600" fill="#1c1f23" letter-spacing="-1">Tube<tspan fill="#d6452f">Sift</tspan></text>
+</svg>

@@ -1,0 +1,9 @@
+.output
+.output-e2e
+.wxt
+coverage
+node_modules
+playwright-report
+test-results
+package-lock.json
+public/icons

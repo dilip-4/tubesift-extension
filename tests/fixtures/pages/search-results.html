@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  Sanitised structural fixture modelled on the YouTube search results DOM observed on
+  2026-12-11 (docs/FEASIBILITY.md §4). Titles, channels and IDs are synthetic.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>fixture - search results</title>
+  </head>
+  <body>
+    <ytd-app>
+      <ytd-search>
+        <ytd-search-header-renderer>Filters</ytd-search-header-renderer>
+        <ytd-two-column-search-results-renderer>
+          <ytd-section-list-renderer>
+            <div id="contents">
+              <ytd-item-section-renderer>
+                <div id="contents">
+                  <ytd-video-renderer>
+                    <a id="thumbnail" href="/watch?v=fixture00001">thumbnail</a>
+                    <a id="video-title" href="/watch?v=fixture00001">Fixture video one</a>
+                    <div id="metadata-line">
+                      <span class="inline-metadata-item">3.7M</span>
+                      <span class="inline-metadata-item">7y ago</span>
+                    </div>
+                  </ytd-video-renderer>
+                </div>
+              </ytd-item-section-renderer>
+              <ytd-continuation-item-renderer></ytd-continuation-item-renderer>
+            </div>
+          </ytd-section-list-renderer>
+        </ytd-two-column-search-results-renderer>
+      </ytd-search>
+    </ytd-app>
+  </body>
+</html>

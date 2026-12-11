@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="TubeSift">
+  <!-- TubeSift mark: three bars narrowing toward a single accent bar — sorting/sifting. Original artwork. -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#1c1f23"/>
+  <rect x="24" y="30" width="80" height="14" rx="7" fill="#eef0f2"/>
+  <rect x="36" y="57" width="56" height="14" rx="7" fill="#eef0f2"/>
+  <rect x="50" y="84" width="28" height="14" rx="7" fill="#d6452f"/>
+</svg>
