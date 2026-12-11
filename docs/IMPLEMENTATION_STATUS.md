@@ -1,10 +1,10 @@
 # TubeSift — Implementation Status
 
-_Last updated: 2026-12-11 (Phase 5)_
+_Last updated: 2026-12-11 (Phase 6)_
 
 ## Current phase
 
-**Phase 5 (hardening) is IN PROGRESS. All work that can be done here is complete. The live acceptance run ([LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md)) is NOT TESTED and needs the maintainer to load the unpacked extension in Chrome. Phase 6 follows.**
+**Phase 6 (release preparation) is COMPLETE as far as it can be done here: documentation, store listing draft, privacy policy, production package and release checklist exist. The product is NOT ready for public release; the blockers are listed in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md#release-blockers). The full live acceptance run ([LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md)) is still NOT TESTED.**
 
 Maintainer decisions approved on 2026-12-11:
 
@@ -183,10 +183,22 @@ Why each permission is needed:
 - `storage`: saves the user's settings on this device (sort default, remembered filters if opted in, appearance, onboarding dismissed). No queries, history or results are stored.
 - The content-script match `https://www.youtube.com/*`: lets TubeSift see SPA navigation into search results. It does nothing on other pages.
 
+### Phase 6: Release preparation
+
+- [x] `README.md`: overview, the loaded-results-only limitation, features, commands, unpacked install, troubleshooting, privacy summary, structure.
+- [x] `docs/ARCHITECTURE.md`: layers, responsibilities, data flow, lifecycle, extraction, sorting and filtering, rendering and restoration, storage, trade-offs (Mermaid diagrams).
+- [x] `docs/PRIVACY.md`: privacy policy. Publisher contact and the public URL are marked as release prerequisites; no contact was invented.
+- [x] `docs/KNOWN_LIMITATIONS.md`, including unresolved compliance concerns and screen-reader order following document order.
+- [x] `docs/STORE_LISTING.md`: title, short and detailed descriptions, privacy disclosures, permission justifications, disclaimer, screenshot plan, submission checklist. "YouTube" appears 4 times in the listing copy.
+- [x] `docs/RELEASE_CHECKLIST.md`: recorded results and release blockers.
+- [x] Production package `.output/tubesift-extension-1.0.0-chrome.zip` (162,356 bytes; SHA-256 in the checklist).
+
+**Counter wording (after live testing):** the counter now says "N videos loaded so far · Scroll to load more" and "N Mixes and playlists not sorted", so the ~20-result page size and skipped Mix cards are not mistaken for a bug.
+
 ## Pending
 
-- [ ] Phase 5: the live acceptance run with the packaged extension (maintainer action needed to install it).
-- [ ] Phase 6: release documents and the final package.
+- [ ] Live acceptance run with the packaged extension (maintainer).
+- [ ] Release blockers: browser tests never run successfully, compliance sign-off, trademark clearance, publisher contact, published privacy policy, screenshots.
 
 ## Test results (Phase 1)
 
@@ -305,6 +317,17 @@ After sorting by Most viewed, a check of the on-screen order confirmed it: all 2
 
 - Synthetic cards are much lighter than YouTube's, so real pages will take longer to lay out.
 - The toolbar mount figure is a single cold run.
+
+## Test results (Phase 6)
+
+| Check                               | Result          | Notes                                                                        |
+| ----------------------------------- | --------------- | ---------------------------------------------------------------------------- |
+| `npm run check`                     | PASS            | 21 files, 430 tests; manifest audit 510,503 bytes                            |
+| Coverage                            | PASS            | Statements 96.63%, branches 91.65%                                           |
+| `npm run zip`                       | PASS            | `.output/tubesift-extension-1.0.0-chrome.zip`, 162,356 bytes                 |
+| `npm audit` (all and `--omit=dev`)  | PASS            | 0 vulnerabilities                                                            |
+| `npm run test:e2e`                  | BLOCKED locally | Same Playwright launch failure; no CI remote exists                          |
+| Maintainer live test (signed-in, Chrome) | PASS (partial)  | Toolbar and sorting work on the newer card layout; full checklist NOT TESTED |
 
 ## Key technical decisions
 

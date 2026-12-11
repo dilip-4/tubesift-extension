@@ -36,6 +36,12 @@ Run this with the **packaged extension** in desktop Chrome 138 or later, on live
 | 23  | Playback, thumbnails, channel links, menus and keyboard navigation work | NOT TESTED |       |
 | 24  | Sponsored and continuation elements are never moved, hidden or changed  | NOT TESTED |       |
 
+**Maintainer observations so far (informal, 2026-12-11; not a substitute for the table):**
+
+- The unpacked extension loaded from `.output/chrome-mv3`.
+- On a signed-in account, YouTube served `yt-lockup-view-model` cards; "Newest" initially did nothing (0 videos recognised). After the fix, the toolbar reported "Showing 20 of 20 loaded videos · 2 Shorts shelves hidden" and sorting worked.
+- A short, generic search counted 2 videos: the page held 3 Mix cards and 3 sponsored results besides them, which are correctly left unsorted.
+
 Also check:
 
 - The popup's settings persist after Chrome restarts.
