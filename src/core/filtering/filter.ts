@@ -113,3 +113,52 @@ export function countActiveFilters(criteria: FilterCriteria): number {
 export function hasActiveFilters(criteria: FilterCriteria): boolean {
   return countActiveFilters(criteria) > 0;
 }
+
+/** One removable condition, as shown on a filter chip. */
+export type ActiveFilterKey =
+  | 'minViews'
+  | 'maxViews'
+  | 'minDuration'
+  | 'maxDuration'
+  | 'hideShorts'
+  | 'hideLive'
+  | 'hideUpcoming'
+  | 'excludeUnknown';
+
+/** Lists the active conditions in a stable display order. */
+export function listActiveFilters(criteria: FilterCriteria): ActiveFilterKey[] {
+  const keys: ActiveFilterKey[] = [];
+  if (criteria.minViews !== null) keys.push('minViews');
+  if (criteria.maxViews !== null) keys.push('maxViews');
+  if (criteria.minDurationSeconds !== null) keys.push('minDuration');
+  if (criteria.maxDurationSeconds !== null) keys.push('maxDuration');
+  if (criteria.hideShorts) keys.push('hideShorts');
+  if (criteria.hideLive) keys.push('hideLive');
+  if (criteria.hideUpcoming) keys.push('hideUpcoming');
+  // The unknown policy only matters while a range is active.
+  const hasRange = keys.some((k) => k.startsWith('min') || k.startsWith('max'));
+  if (hasRange && !criteria.includeUnknown) keys.push('excludeUnknown');
+  return keys;
+}
+
+/** Returns criteria with one condition removed (the other conditions are kept). */
+export function removeFilter(criteria: FilterCriteria, key: ActiveFilterKey): FilterCriteria {
+  switch (key) {
+    case 'minViews':
+      return { ...criteria, minViews: null };
+    case 'maxViews':
+      return { ...criteria, maxViews: null };
+    case 'minDuration':
+      return { ...criteria, minDurationSeconds: null };
+    case 'maxDuration':
+      return { ...criteria, maxDurationSeconds: null };
+    case 'hideShorts':
+      return { ...criteria, hideShorts: false };
+    case 'hideLive':
+      return { ...criteria, hideLive: false };
+    case 'hideUpcoming':
+      return { ...criteria, hideUpcoming: false };
+    case 'excludeUnknown':
+      return { ...criteria, includeUnknown: true };
+  }
+}

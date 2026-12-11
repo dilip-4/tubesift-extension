@@ -1,0 +1,340 @@
+/*
+ * TubeSift toolbar. Lives in a shadow root, so it neither leaks into nor inherits from YouTube's
+ * styles. Uses px (not rem) because YouTube sets its own root font size. Colours, type and spacing
+ * come from the --ts-* variables generated from src/branding/brand.ts.
+ */
+:host {
+  all: initial;
+  display: block;
+}
+
+.ts-root {
+  box-sizing: border-box;
+  margin: 8px 0 12px;
+  font-family: var(--ts-font);
+  font-size: var(--ts-size-md);
+  line-height: 1.4;
+  color: var(--ts-text);
+}
+
+.ts-root *,
+.ts-root *::before,
+.ts-root *::after {
+  box-sizing: border-box;
+}
+
+.ts-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ts-space-sm);
+  padding: 6px var(--ts-space-sm);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-md);
+  background: var(--ts-surface);
+}
+
+.ts-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: var(--ts-space-sm);
+  border-right: 1px solid var(--ts-border);
+  font-weight: 600;
+}
+
+.ts-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-sort__label {
+  color: var(--ts-text-muted);
+}
+
+.ts-bar__end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ts-space-xs);
+  margin-left: auto;
+}
+
+.ts-select,
+.ts-btn,
+.ts-panel input[type='text'] {
+  font: inherit;
+  color: var(--ts-text);
+  background: var(--ts-surface-raised);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-sm);
+  min-height: 32px;
+}
+
+.ts-select {
+  padding: 4px 8px;
+}
+
+.ts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.ts-btn:hover:not(:disabled) {
+  border-color: var(--ts-text-muted);
+}
+
+.ts-btn--primary {
+  color: var(--ts-accent-contrast);
+  background: var(--ts-accent-strong);
+  border-color: var(--ts-accent-strong);
+}
+
+.ts-btn--primary:hover:not(:disabled) {
+  border-color: var(--ts-accent-strong);
+  filter: brightness(0.92);
+}
+
+.ts-btn--quiet {
+  background: transparent;
+}
+
+.ts-btn[aria-pressed='true'] {
+  border-color: var(--ts-accent);
+  color: var(--ts-accent);
+}
+
+.ts-btn:disabled,
+.ts-select:disabled,
+.ts-switch:has(input:disabled),
+.ts-chip__remove:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ts-badge {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--ts-radius-pill);
+  background: var(--ts-accent-strong);
+  color: var(--ts-accent-contrast);
+  font-size: var(--ts-size-sm);
+  text-align: center;
+}
+
+.ts-switch,
+.ts-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ts-switch input,
+.ts-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ts-accent-strong);
+}
+
+.ts-icon-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-pill);
+  background: transparent;
+  color: var(--ts-text-muted);
+  font:
+    600 13px/1 Georgia,
+    serif;
+  cursor: pointer;
+}
+
+.ts-info,
+.ts-onboarding,
+.ts-panel {
+  margin-top: var(--ts-space-sm);
+  padding: var(--ts-space-md);
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-md);
+  background: var(--ts-surface-raised);
+}
+
+.ts-info p,
+.ts-onboarding p {
+  margin: 0;
+  max-width: 720px;
+}
+
+.ts-onboarding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ts-space-md);
+  border-left: 3px solid var(--ts-accent-strong);
+}
+
+.ts-onboarding p {
+  flex: 1 1 320px;
+}
+
+.ts-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--ts-space-md);
+}
+
+.ts-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ts-panel__field label {
+  font-weight: 500;
+}
+
+.ts-panel input[type='text'] {
+  padding: 4px 8px;
+  width: 100%;
+}
+
+.ts-panel input[aria-invalid='true'] {
+  border-color: var(--ts-danger);
+}
+
+.ts-hint {
+  color: var(--ts-text-muted);
+  font-size: var(--ts-size-sm);
+}
+
+.ts-error {
+  color: var(--ts-danger);
+  font-size: var(--ts-size-sm);
+}
+
+.ts-panel__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-space-sm) var(--ts-space-lg);
+  margin: var(--ts-space-md) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.ts-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ts-space-sm);
+  margin-top: var(--ts-space-md);
+}
+
+.ts-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ts-space-xs) var(--ts-space-md);
+  margin-top: 6px;
+  padding: 0 var(--ts-space-xs);
+}
+
+.ts-counter {
+  margin: 0;
+  color: var(--ts-text-muted);
+  font-size: var(--ts-size-sm);
+}
+
+.ts-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ts-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px 0 10px;
+  border: 1px solid var(--ts-border);
+  border-radius: var(--ts-radius-pill);
+  font-size: var(--ts-size-sm);
+}
+
+.ts-chip__remove {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--ts-radius-pill);
+  background: transparent;
+  color: var(--ts-text-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ts-notices:empty {
+  display: none;
+}
+
+.ts-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ts-space-sm);
+  margin: 6px 0 0;
+  padding: 6px var(--ts-space-sm);
+  border-radius: var(--ts-radius-sm);
+  background: var(--ts-surface-raised);
+  font-size: var(--ts-size-sm);
+}
+
+.ts-notice[data-kind='warning'],
+.ts-notice[data-kind='error'] {
+  border-left: 3px solid var(--ts-danger);
+}
+
+.ts-link-btn {
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ts-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ts-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ts-root :focus-visible {
+  outline: 2px solid var(--ts-focus);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ts-btn,
+  .ts-chip__remove {
+    transition: border-color 120ms ease;
+  }
+}

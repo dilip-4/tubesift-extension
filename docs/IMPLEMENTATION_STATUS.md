@@ -1,10 +1,10 @@
 # TubeSift — Implementation Status
 
-_Last updated: 2026-12-11 (Phase 2)_
+_Last updated: 2026-12-11 (Phase 4)_
 
 ## Current phase
 
-**Phase 2 (core engine) is COMPLETE. Next: Phase 3, YouTube integration.**
+**Phase 4 (product UI) is COMPLETE. Next: Phase 5, hardening and the live acceptance run with the packaged extension.**
 
 Maintainer decisions approved on 2026-12-11:
 
@@ -86,10 +86,62 @@ Maintainer decisions approved on 2026-12-11:
 - The core engine never reads the clock itself; callers pass in the reference time.
 - `lastFilters` is cleared whenever `rememberFilters` is off.
 
+### Phase 3: YouTube integration
+
+- `src/youtube/selectors.ts`: every YouTube selector and tag, observed live on 2026-12-11. The channel link is `ytd-channel-name a`, and the title is read from the `title` attribute of `a#video-title`.
+- `src/youtube/classify.ts`: video, Shorts shelf (every link is `/shorts/`), other shelf, playlist, channel, sponsored, pooled (`[hidden]`) and unknown. Sponsored is checked first.
+- `src/youtube/extract.ts`: reads text and accessibility labels only (`textContent`/attributes, never HTML).
+  - A "watching" count gives unknown views.
+  - "Streamed …" is not treated as live.
+  - Duration comes from the single badge text node, falling back to its `aria-label`; live and upcoming videos have no duration.
+  - Shorts are detected by `/shorts/` link or the `SHORTS` overlay, never by duration.
+- `src/youtube/registry.ts`: one ID per occurrence (duplicates stay distinct), cached in a `WeakMap` by element with a content signature. Late data (such as a duration hydrating) keeps the ID; a re-stamped element with another link gets a new ID.
+- `src/youtube/observer.ts`: one `MutationObserver` on the results list, debounced by 120 ms. Its attribute filter leaves out `style` and `data-tubesift-*`, so TubeSift's own writes never trigger it.
+- `src/youtube/navigation.ts` and `wait.ts`: navigation events (see TD2) and a bounded `MutationObserver` wait for the results list.
+- `src/youtube/renderer.ts`: the only module that writes to the page.
+  - It writes an injected stylesheet, `data-tubesift-active` on the list, inline `order` on sorted videos only, and `data-tubesift-hidden`.
+  - It backs up each element's previous inline `order` and whether it had a `style` attribute, so `clear()` restores the DOM byte for byte. `clear()` is idempotent.
+- `src/application/search-session.ts`: the commands are sort, filter, clear filters, original order, reset all, reapply, pause/resume and auto-reapply, with a snapshot for subscribers.
+  - Sorted videos are assigned only to slots that videos held natively, so non-video items never move.
+  - Videos loaded after a sort stay in their native place and are counted as `newSinceSortCount` until reapplied, unless auto-reapply is on.
+  - Active filters apply to new results immediately.
+  - If rendering throws, TubeSift rolls back to the native page and reports `error`. If items exist but no video is recognisable, it reports `unreadable`.
+- `src/application/lifecycle.ts`: one session per search URL visit.
+  - It disposes the session synchronously when the user leaves, and cancels a pending start when navigation happens first.
+  - `syncWithUrl` handles navigations that YouTube does not announce.
+- The content script now wires the lifecycle with default settings (original order, no filters). It no longer marks non-search pages. On invalidation it stops and removes the stylesheet. The toolbar and stored settings come in Phase 4.
+
+### Phase 4: Product UI
+
+- `src/storage/settings-store.ts`: validated `chrome.storage.local` access.
+  - Reads never throw; invalid fields fall back to defaults one by one.
+  - Writes are validated first and report failure without losing the in-memory value.
+  - Popup changes reach open tabs through `onChanged`.
+  - Reset keeps the onboarding note dismissed.
+- `src/application/page-controller.ts`: joins stored settings, navigation and the current session, and exposes every toolbar command.
+  - The popup's Enable switch starts or stops sessions on open tabs immediately.
+  - Auto-reapply changes apply to the running session.
+  - The last filters are saved only if "Remember last-used filters" is on.
+- **Settle window** (`SearchSessionOptions.settleMs`, 2 s in production): until the user issues a command, results YouTube stamps right after a search are folded into the default sort. Later results are reported as new. This addresses the Phase 3 finding.
+- `src/ui/toolbar/`: toolbar, filter panel and mount helper.
+  - Toolbar controls: brand, Sort by, Filters (with an active-count badge), Hide Shorts switch, Reset, Pause/Resume, and an About explanation.
+  - Below the bar: a counter (for example "Showing 24 of 38 loaded videos · Local results only") and removable filter chips.
+  - Status notices: new results with "Reapply sorting", unknown values listed last, unavailable view counts, unsupported language, all filtered out with "Clear filters", paused with "Resume", and unreadable results or missing results list with "Try again".
+  - A dismissible onboarding note with the spec's wording.
+  - Filter panel: views (accepts 10000, 10,000, 10K, 1.5M) and durations in minutes, validated by core. Errors appear inline, linked with `aria-describedby`; focus moves to the first invalid field, and invalid ranges are never applied. Escape closes the panel and returns focus to Filters.
+  - Mounting: the toolbar goes in an open shadow root directly after `ytd-search-header-renderer`, which sits outside the results list. A stale toolbar is removed first, so it is never injected twice.
+  - Keyboard events stop at the toolbar, so typing in it cannot trigger YouTube's shortcuts.
+- **Toolbar CSS** is bundled as a string (`?inline`) with `cssInjectionMode: 'manual'`. WXT's shadow-root helper would load it with `fetch` and expose a stylesheet through `web_accessible_resources`; the manifest audit forbids that.
+- `src/ui/popup/PopupApp.tsx`: popup settings.
+  - Controls: Enable, Default sorting, Remember last-used filters, Auto-reapply (off by default, with the reason), Appearance (System, Light, Dark), and Reset settings.
+  - Shows a save status and the privacy information. The "Report an issue" link stays hidden while `brand.supportUrl` is null.
+- **Theming**: CSS variables are generated from `brand.ts` (`src/branding/css-variables.ts`). In the toolbar, System follows YouTube's `html[dark]` live; in the popup it follows `prefers-color-scheme`.
+- **Accessibility**: native controls, labels, `aria-expanded`/`aria-controls`/`aria-pressed`, switch roles, status live regions, visible focus rings, reduced-motion handling, px units, and wrapping at narrow widths.
+- **Accent colour**: the token contrast test found that brand red `#d6452f` reaches only 4.42:1 on white. A UI accent `#c73e29` (5.06:1) is now used for text and buttons. The brand red stays in the icon.
+- **E2E suite rewritten** for the toolbar. The Phase 3 removal of `data-tubesift-eligible-page` would otherwise have failed CI. It adds sort, Hide Shorts, Reset, keyboard filters with validation, SPA cleanup, and axe checks of the toolbar and popup. The fixture now follows the observed structure (`#container > #header`, `#primary`).
+
 ## Pending
 
-- [ ] Phase 3: YouTube integration (adapter, classification, registry, observer, navigation, CSS-order renderer).
-- [ ] Phase 4: product UI (toolbar, filter panel, popup settings, onboarding, theming, accessibility).
 - [ ] Phase 5: hardening, performance measurements and the live acceptance run.
 - [ ] Phase 6: release documents and the final package.
 
@@ -122,19 +174,82 @@ Maintainer decisions approved on 2026-12-11:
 | Performance: parse and filter 200 items                                               | PASS      | Median 0.269 ms over 50 runs                                                                                                                                                                                                            |
 | Production bundle                                                                     | Unchanged | 229,770 bytes. Nothing in the extension imports the core engine yet, so it is left out of the build.                                                                                                                                    |
 
+## Test results (Phase 3)
+
+| Check                                                                                 | Result     | Notes                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check` (lint, format, typecheck, all Vitest projects, build, manifest audit) | PASS       | 14 test files, 335 tests                                                                                                                                                                                                                                                                                              |
+| Integration: adapter (`tests/integration/youtube/adapter.test.ts`)                    | PASS       | 33 tests. Covers classification of every result kind; extraction of regular, live, recorded-stream, upcoming, Shorts, missing-metadata and unsupported-locale results; HTML-looking titles kept as text; occurrence identity                                                                                          |
+| Integration: session (`session.test.ts`)                                              | PASS       | 27 tests. Covers every sort mode across sections, unknowns last, AND filters, Shorts shelves, byte-identical restore after dispose and pause, idempotent restores, preserved pre-existing inline styles, rollback on render failure, new results while sorted, auto-reapply, no feedback loop, untouched continuation |
+| Integration: lifecycle (`lifecycle.test.ts`)                                          | PASS       | 13 tests. Restore happens before YouTube's own `yt-navigate-start` handler runs; covers `popstate`, a fresh session per navigation, bounded not-found, cancelled pending start, `stop()`                                                                                                                              |
+| No writes to sponsored, shelf, playlist, channel, unknown or continuation elements    | PASS       | Their `outerHTML` is unchanged after sorting and filtering                                                                                                                                                                                                                                                            |
+| Coverage                                                                              | PASS       | All instrumented files: statements 96.54%, branches 92.8%. `renderer.ts` has 77% branch coverage; the uncovered paths are the `supportsVisualSort` call, the `hasModifications` getter, and restoring a non-empty previous inline `order`                                                                             |
+| `npm run build` / `verify:manifest`                                                   | PASS       | 249,441 bytes; content script 23.55 kB; permissions still `["storage"]`                                                                                                                                                                                                                                               |
+| Live YouTube check (built-in browser pane, Chromium, signed out, hl=en)               | PASS       | See the details below. The real modules were bundled into a test harness and injected into the page. **This was not the packaged extension.**                                                                                                                                                                         |
+| Unpacked extension install in Chrome                                                  | NOT TESTED | Manual step, as in Phase 1. Phase 5 covers it in the live acceptance run.                                                                                                                                                                                                                                             |
+| `npm run test:e2e` (local Windows)                                                    | BLOCKED    | Same Playwright Chromium launch failure as in Phase 1                                                                                                                                                                                                                                                                 |
+
+Live YouTube check, 2026-12-11. The same `src/` modules were bundled with rolldown and injected with the browser pane's JavaScript tool.
+
+- **Start in original order:** results-list `outerHTML` unchanged; 3.2 ms for 21 items and 18 videos.
+- **Most viewed:** rendered positions were in descending order (21M … 179K). The sponsored slot stayed first with no TubeSift attributes, and both playlists kept their native slots. Took 0.9 ms. Shortest first took 0.7 ms and was correct.
+- **Filter "at least 5M views":** 6 of 18 videos visible.
+- **Restores:** pause/resume, and dispose, both restored the live list `outerHTML` byte for byte.
+- **Infinite scroll while sorted (real wheel scrolling):** the second page loaded normally and the continuation stayed below the last video. 6 new videos were reported and kept at the end. Reapply sorted all 24 correctly.
+  - A programmatic `scrollTo` loads nothing on YouTube, even with TubeSift off (control run). Tests must use real input.
+- **SPA search after a sorted and filtered session:** restore on `yt-navigate-start` took 0.2 ms and left nothing behind. The next search was intact after scrolling: 18 matching results, visual order equal to DOM order, no blank cards. The Phase 0 corruption did not recur.
+- **Back (`popstate`):** restored in 0.1 ms; the previous search came back intact.
+- **Finding:** right after a SPA search, YouTube stamps only the first few results and adds the rest while the user scrolls. This also happens with TubeSift off (control: 2 videos → 10 after scrolling).
+  - Consequence: a sort applied immediately will report the later items as "new since sort".
+  - Phase 4 must handle this when `defaultSort` is not original order (for example, auto-include items stamped shortly after the session starts, or show the reapply prompt).
+
+## Test results (Phase 4)
+
+| Check                                                                                 | Result          | Notes                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check` (lint, format, typecheck, all Vitest projects, build, manifest audit) | PASS            | 20 test files, 405 tests                                                                                                                                                                                                   |
+| Toolbar component tests (`tests/integration/ui/toolbar.test.tsx`)                     | PASS            | 18 tests. Covers every control and command; inline validation with focus; minutes converted to seconds; chips; every notice; paused, waiting, not-found and unreadable states; onboarding; About toggle with Escape; theme |
+| Popup tests                                                                           | PASS            | 8 tests. Covers loading, every control saved to storage, forgetting filters, reset, save failure, System theme, no placeholder links                                                                                       |
+| Page controller tests (real sessions on fixtures)                                     | PASS            | 11 tests. Covers default sort, onboarding persistence, enable/disable from the popup, remembered filters (opt-in only), every command, auto-reapply toggle, settle window, user command ending the settle window           |
+| Storage, mount, format and contrast tests                                             | PASS            | Storage: 9. Mount: 4 (placement outside the list, no duplicates, key isolation, idempotent unmount). Format: 7. Contrast: 17 (WCAG AA text, 3:1 focus rings)                                                               |
+| Manifest audit                                                                        | PASS            | permissions `["storage"]`; no `web_accessible_resources`; 507,461 bytes. The content script is 270 kB and the popup chunk 230 kB, because React ships in both                                                              |
+| Coverage                                                                              | PASS            | All files: statements 96.64%, branches 92.28%                                                                                                                                                                              |
+| Interactive UI check (built-in browser pane, Chromium)                                | PASS            | See the details below. **This was a localhost harness with the e2e fixture, not YouTube and not the packaged extension.**                                                                                                  |
+| Toolbar on live YouTube / unpacked extension install                                  | NOT TESTED      | The browser pane cannot load extensions. Planned for Phase 5's live acceptance run in Chrome.                                                                                                                              |
+| `npm run test:e2e` (including axe)                                                    | BLOCKED locally | Same Playwright Chromium launch failure as before. The e2e build compiles; CI runs the suite.                                                                                                                              |
+
+Interactive UI check, 2026-12-11. The real controller, sessions, renderer and toolbar were bundled into a localhost page built on the e2e fixture, with in-memory storage.
+
+- **Narrow width (~720 px):** the toolbar wraps cleanly.
+- **Hide Shorts:** hid the Shorts shelf.
+- **Most viewed (chosen with the keyboard):** gave B, D, A, C. The sponsored slot stayed first, and the focus ring was visible.
+- **Filters by keyboard (Tab, Enter):** the panel opened with `aria-expanded="true"`.
+- **Typing "50K/" into Minimum views:** the `/` stayed in the field and 0 key events reached the page. The inline error appeared, focus moved to the invalid field, and nothing was applied.
+- **After correcting and pressing Enter:** "Showing 2 of 4 loaded videos". The chips showed "At least 50K views" and "No Shorts", and focus returned to Filters.
+- **`html[dark]` set:** the toolbar switched to the dark palette live.
+- **Pause:** YouTube's order came back with no TubeSift attributes, and controls were disabled. Resume reapplied the sort and filters.
+
 ## Key technical decisions
 
-| ID  | Decision                                                                                                  | Rationale                                                                                                                      |
-| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| TD1 | CSS `order` and `display: contents` flattening; no DOM moves                                              | DOM moves conflict with YouTube's element pooling (corruption observed), and they cost about 5 ms per element. Approved as D1. |
-| TD2 | Clear on `yt-navigate-start` and `popstate` (capture phase); initialise on `yt-navigate-finish`           | This matches the observed event order: Back emits no navigate-start.                                                           |
-| TD3 | Skip `[hidden]` items                                                                                     | YouTube keeps stale pooled cards hidden in the container.                                                                      |
-| TD4 | Sponsored nodes receive no TubeSift writes; their position comes from a stylesheet `sibling-index()` rule | Compliance (P4); verified.                                                                                                     |
-| TD5 | No background service worker; `storage` permission only                                                   | Not needed.                                                                                                                    |
-| TD6 | TypeScript 6.0.3, not 7.0                                                                                 | typescript-eslint 8.75 supports only `typescript >=4.8.4 <6.1.0`.                                                              |
-| TD7 | `minimum_chrome_version: 138`                                                                             | Required for CSS `sibling-index()`.                                                                                            |
-| TD8 | The popup receives the manifest version as a prop                                                         | The fake browser in tests does not implement `getManifest`, and the prop keeps the component pure.                             |
-| TD9 | E2E serves youtube.com from fixtures through `context.route`                                              | It needs no test-only content-script match, and CI never contacts YouTube.                                                     |
+| ID   | Decision                                                                                                  | Rationale                                                                                                                          |
+| ---- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| TD1  | CSS `order` and `display: contents` flattening; no DOM moves                                              | DOM moves conflict with YouTube's element pooling (corruption observed), and they cost about 5 ms per element. Approved as D1.     |
+| TD2  | Clear on `yt-navigate-start` and `popstate` (capture phase); initialise on `yt-navigate-finish`           | This matches the observed event order: Back emits no navigate-start.                                                               |
+| TD3  | Skip `[hidden]` items                                                                                     | YouTube keeps stale pooled cards hidden in the container.                                                                          |
+| TD4  | Sponsored nodes receive no TubeSift writes; their position comes from a stylesheet `sibling-index()` rule | Compliance (P4); verified.                                                                                                         |
+| TD5  | No background service worker; `storage` permission only                                                   | Not needed.                                                                                                                        |
+| TD6  | TypeScript 6.0.3, not 7.0                                                                                 | typescript-eslint 8.75 supports only `typescript >=4.8.4 <6.1.0`.                                                                  |
+| TD7  | `minimum_chrome_version: 138`                                                                             | Required for CSS `sibling-index()`.                                                                                                |
+| TD8  | The popup receives the manifest version as a prop                                                         | The fake browser in tests does not implement `getManifest`, and the prop keeps the component pure.                                 |
+| TD9  | E2E serves youtube.com from fixtures through `context.route`                                              | It needs no test-only content-script match, and CI never contacts YouTube.                                                         |
+| TD10 | Sorted videos fill only the slots videos held natively                                                    | Sponsored results, shelves, playlists and channels keep their exact positions, with no writes to them (P4)                         |
+| TD11 | Late-loaded videos are not re-sorted unless auto-reapply is on                                            | The list never jumps under the user; the snapshot reports `newSinceSortCount` for the UI                                           |
+| TD12 | Occurrence identity is per element plus content signature, not per video ID                               | Duplicates stay distinct, and re-stamped pooled elements are detected                                                              |
+| TD13 | Own shadow-root mount with `?inline` CSS instead of WXT `createShadowRootUi`                              | WXT loads the CSS with `fetch` and needs `web_accessible_resources`; both conflict with the no-network rule and the manifest audit |
+| TD14 | Open shadow root                                                                                          | It isolates styles only. Playwright and axe can reach the controls, and nothing in the toolbar is secret                           |
+| TD15 | Toolbar Pause is per tab; the popup's Enable switch is global                                             | This matches the spec's "Pause: temporarily restore the native page without deleting saved preferences"                            |
+| TD16 | Settle window of 2 s for the default sort                                                                 | YouTube stamps the first page in several steps after a search (Phase 3 finding)                                                    |
+| TD17 | Separate `accentUi` token (#c73e29)                                                                       | The brand red does not meet WCAG AA as text or behind white text                                                                   |
 
 ## Measurements (Phase 0 prototype, not the final product)
 

@@ -26,9 +26,15 @@ export const brand = {
 /** Design tokens shared by the injected toolbar and the popup. */
 export const tokens = {
   color: {
+    /** Brand red, used in the icon artwork. */
     accent: '#d6452f',
+    /** Slightly darker red for UI text and buttons: meets WCAG AA (4.5:1) on light surfaces. */
+    accentUi: '#c73e29',
     accentHover: '#bb3622',
     accentContrastText: '#ffffff',
+    /** Accent variants readable on the dark surfaces. */
+    accentOnDark: '#ff7a63',
+    accentOnDarkHover: '#ff9583',
     light: {
       surface: '#ffffff',
       surfaceRaised: '#f6f7f8',

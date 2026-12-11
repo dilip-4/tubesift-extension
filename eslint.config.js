@@ -117,7 +117,7 @@ export default defineConfig(
   },
   {
     // Test fixtures legitimately build DOM from HTML strings they own.
-    files: ['tests/**/*.ts'],
+    files: ['tests/**/*.ts', 'tests/**/*.tsx'],
     rules: { 'no-restricted-properties': 'off', 'no-restricted-globals': 'off' },
   },
 );

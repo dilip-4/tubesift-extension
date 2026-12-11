@@ -7,30 +7,152 @@
   <head>
     <meta charset="utf-8" />
     <title>fixture - search results</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 16px;
+      }
+      ytd-video-renderer,
+      ytd-ad-slot-renderer,
+      grid-shelf-view-model {
+        display: block;
+        min-height: 40px;
+        margin: 4px 0;
+      }
+    </style>
   </head>
   <body>
     <ytd-app>
       <ytd-search>
-        <ytd-search-header-renderer>Filters</ytd-search-header-renderer>
-        <ytd-two-column-search-results-renderer>
-          <ytd-section-list-renderer>
-            <div id="contents">
-              <ytd-item-section-renderer>
+        <div id="container">
+          <div id="header">
+            <ytd-search-header-renderer
+              ><button type="button">Filters</button></ytd-search-header-renderer
+            >
+          </div>
+          <ytd-two-column-search-results-renderer>
+            <div id="primary">
+              <ytd-section-list-renderer>
                 <div id="contents">
-                  <ytd-video-renderer>
-                    <a id="thumbnail" href="/watch?v=fixture00001">thumbnail</a>
-                    <a id="video-title" href="/watch?v=fixture00001">Fixture video one</a>
-                    <div id="metadata-line">
-                      <span class="inline-metadata-item">3.7M</span>
-                      <span class="inline-metadata-item">7y ago</span>
+                  <ytd-item-section-renderer>
+                    <div id="header"></div>
+                    <div id="contents">
+                      <ytd-ad-slot-renderer class="style-scope ytd-item-section-renderer"
+                        ><a href="/sponsored">Sponsored fixture</a></ytd-ad-slot-renderer
+                      >
+                      <ytd-video-renderer class="style-scope ytd-item-section-renderer">
+                        <ytd-thumbnail
+                          ><a id="thumbnail" href="/watch?v=fixture0001A"
+                            ><ytd-thumbnail-overlay-time-status-renderer overlay-style="DEFAULT"
+                              ><badge-shape class="ytBadgeShapeHost" aria-label="10:05 long"
+                                ><div class="ytBadgeShapeText">10:05</div></badge-shape
+                              ></ytd-thumbnail-overlay-time-status-renderer
+                            ></a
+                          ></ytd-thumbnail
+                        >
+                        <h3>
+                          <a id="video-title" href="/watch?v=fixture0001A" title="Fixture video A"
+                            >Fixture video A</a
+                          >
+                        </h3>
+                        <div id="metadata-line">
+                          <span class="inline-metadata-item">12K</span
+                          ><span class="inline-metadata-item">2y ago</span>
+                        </div>
+                        <div id="channel-info">
+                          <ytd-channel-name
+                            ><a href="/@synthetic-channel">Synthetic Channel</a></ytd-channel-name
+                          >
+                        </div>
+                      </ytd-video-renderer>
+                      <ytd-video-renderer class="style-scope ytd-item-section-renderer">
+                        <ytd-thumbnail
+                          ><a id="thumbnail" href="/watch?v=fixture0002B"
+                            ><ytd-thumbnail-overlay-time-status-renderer overlay-style="DEFAULT"
+                              ><badge-shape class="ytBadgeShapeHost" aria-label="2:48:08 long"
+                                ><div class="ytBadgeShapeText">2:48:08</div></badge-shape
+                              ></ytd-thumbnail-overlay-time-status-renderer
+                            ></a
+                          ></ytd-thumbnail
+                        >
+                        <h3>
+                          <a id="video-title" href="/watch?v=fixture0002B" title="Fixture video B"
+                            >Fixture video B</a
+                          >
+                        </h3>
+                        <div id="metadata-line">
+                          <span class="inline-metadata-item">3.7M</span
+                          ><span class="inline-metadata-item">7y ago</span>
+                        </div>
+                        <div id="channel-info">
+                          <ytd-channel-name
+                            ><a href="/@synthetic-channel">Synthetic Channel</a></ytd-channel-name
+                          >
+                        </div>
+                      </ytd-video-renderer>
+                      <grid-shelf-view-model class="ytd-item-section-renderer"
+                        ><a href="/shorts/fixtureShrt1">Short one</a
+                        ><a href="/shorts/fixtureShrt2">Short two</a></grid-shelf-view-model
+                      >
+                      <ytd-video-renderer class="style-scope ytd-item-section-renderer">
+                        <ytd-thumbnail
+                          ><a id="thumbnail" href="/watch?v=fixture0003C"
+                            ><ytd-thumbnail-overlay-time-status-renderer overlay-style="DEFAULT"
+                              ><badge-shape class="ytBadgeShapeHost" aria-label="4:30 long"
+                                ><div class="ytBadgeShapeText">4:30</div></badge-shape
+                              ></ytd-thumbnail-overlay-time-status-renderer
+                            ></a
+                          ></ytd-thumbnail
+                        >
+                        <h3>
+                          <a id="video-title" href="/watch?v=fixture0003C" title="Fixture video C"
+                            >Fixture video C</a
+                          >
+                        </h3>
+                        <div id="metadata-line">
+                          <span class="inline-metadata-item">450</span
+                          ><span class="inline-metadata-item">3 days ago</span>
+                        </div>
+                        <div id="channel-info">
+                          <ytd-channel-name
+                            ><a href="/@synthetic-channel">Synthetic Channel</a></ytd-channel-name
+                          >
+                        </div>
+                      </ytd-video-renderer>
+                      <ytd-video-renderer class="style-scope ytd-item-section-renderer">
+                        <ytd-thumbnail
+                          ><a id="thumbnail" href="/watch?v=fixture0004D"
+                            ><ytd-thumbnail-overlay-time-status-renderer overlay-style="DEFAULT"
+                              ><badge-shape class="ytBadgeShapeHost" aria-label="45:00 long"
+                                ><div class="ytBadgeShapeText">45:00</div></badge-shape
+                              ></ytd-thumbnail-overlay-time-status-renderer
+                            ></a
+                          ></ytd-thumbnail
+                        >
+                        <h3>
+                          <a id="video-title" href="/watch?v=fixture0004D" title="Fixture video D"
+                            >Fixture video D</a
+                          >
+                        </h3>
+                        <div id="metadata-line">
+                          <span class="inline-metadata-item">89K</span
+                          ><span class="inline-metadata-item">5 months ago</span>
+                        </div>
+                        <div id="channel-info">
+                          <ytd-channel-name
+                            ><a href="/@synthetic-channel">Synthetic Channel</a></ytd-channel-name
+                          >
+                        </div>
+                      </ytd-video-renderer>
                     </div>
-                  </ytd-video-renderer>
+                    <div id="continuations"></div>
+                  </ytd-item-section-renderer>
+                  <ytd-continuation-item-renderer></ytd-continuation-item-renderer>
                 </div>
-              </ytd-item-section-renderer>
-              <ytd-continuation-item-renderer></ytd-continuation-item-renderer>
+              </ytd-section-list-renderer>
             </div>
-          </ytd-section-list-renderer>
-        </ytd-two-column-search-results-renderer>
+          </ytd-two-column-search-results-renderer>
+        </div>
       </ytd-search>
     </ytd-app>
   </body>
