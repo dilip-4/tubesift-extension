@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 const SEARCH_URL = 'https://www.youtube.com/results?search_query=fixture';
@@ -12,6 +12,14 @@ async function visualTitles(page: Page): Promise<string[]> {
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
       .map((v) => v.querySelector('a#video-title')?.getAttribute('title') ?? ''),
   );
+}
+
+/**
+ * TubeSift's Filters button. Its name gains a count ("1, 1 active") while filters are on, and
+ * YouTube's own header also has a "Filters" button, so look only inside the toolbar.
+ */
+function filtersButton(page: Page): Locator {
+  return page.locator('tubesift-toolbar').getByRole('button', { name: /^Filters/ });
 }
 
 test('popup shows branding, settings and the local-processing statement', async ({
@@ -70,7 +78,7 @@ test('toolbar appears on search results and sorts the loaded videos', async ({ c
 test('filters are keyboard-operable with inline validation', async ({ context }) => {
   const page = await context.newPage();
   await page.goto(SEARCH_URL);
-  const filters = page.getByRole('button', { name: 'Filters', exact: true }).last();
+  const filters = filtersButton(page);
   await filters.focus();
   await page.keyboard.press('Enter');
   const minViews = page.getByLabel('Minimum views');
@@ -94,7 +102,7 @@ test('the toolbar has no detectable accessibility violations', async ({ context 
   const page = await context.newPage();
   await page.goto(SEARCH_URL);
   await expect(page.locator('tubesift-toolbar')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Filters', exact: true }).last().click();
+  await filtersButton(page).click();
   const results = await new AxeBuilder({ page }).include('tubesift-toolbar').analyze();
   expect(results.violations).toEqual([]);
 });
