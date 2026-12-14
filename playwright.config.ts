@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
  * Deterministic browser tests. They load the unpacked e2e build (`npm run build:e2e`) into
  * Playwright's bundled Chromium. Requests to www.youtube.com are fulfilled from local fixtures
  * by `context.route`, so CI never contacts YouTube. Live YouTube checks are manual and are
- * recorded separately (docs/TESTING.md).
+ * recorded separately (docs/LIVE_ACCEPTANCE.md).
  */
 export default defineConfig({
   testDir: 'tests/e2e',

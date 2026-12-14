@@ -1,6 +1,6 @@
 # TubeSift 1.0.0 release checklist
 
-_Prepared 2026-12-11 (Phase 6). Results are recorded honestly as PASS, FAIL, NOT TESTED, BLOCKED or OPEN. Nothing here has been published._
+_Prepared 2026-12-11 (Phase 6), updated 2026-12-14 after the pre-publication code review. Results are recorded honestly as PASS, FAIL, NOT TESTED, BLOCKED or OPEN. Nothing here has been published._
 
 ## Release verdict
 
@@ -8,37 +8,37 @@ _Prepared 2026-12-11 (Phase 6). Results are recorded honestly as PASS, FAIL, NOT
 
 ## Build verification
 
-| Check                                    | Result     | Evidence                                                                                                              |
-| ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`                          | PASS       | `.output/chrome-mv3`, 510,503 bytes, 9 files                                                                          |
-| `npm run zip`                            | PASS       | `.output/tubesift-extension-1.0.0-chrome.zip`, 162,356 bytes                                                          |
-| Package SHA-256                          | —          | `e70075805256c15f0643b2a0b1f36213e456f15debf7ce6bae41e495e110bf2f` (local Windows build from commit `5959821` source) |
-| Package contents                         | PASS       | manifest, popup HTML/CSS/JS, content script, four icons. No source maps, test files or e2e `key`                      |
-| Version                                  | PASS       | `1.0.0` in `package.json` and the manifest                                                                            |
-| Rebuild from a clean checkout (`npm ci`) | NOT TESTED | Do this for the final submission package                                                                              |
+| Check                                    | Result     | Evidence                                                                                                                          |
+| ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`                          | PASS       | `.output/chrome-mv3`, 511,056 bytes, 9 files                                                                                      |
+| `npm run zip`                            | PASS       | `.output/tubesift-extension-1.0.0-chrome.zip`, 162,592 bytes                                                                      |
+| Package SHA-256                          | —          | `80c73b34efef76c186e6db938121d1dad0f2a4a9ba803125957e2ee96de4b8bd` (local Windows build, 2026-12-14, after the code review fixes) |
+| Package contents                         | PASS       | manifest, popup HTML/CSS/JS, content script, four icons. No source maps, test files or e2e `key`                                  |
+| Version                                  | PASS       | `1.0.0` in `package.json` and the manifest                                                                                        |
+| Rebuild from a clean checkout (`npm ci`) | NOT TESTED | Do this for the final submission package                                                                                          |
 
 ## Automated test results
 
-| Check                                    | Result          | Notes                                                                                                                                                                             |
-| ---------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run lint`                           | PASS            | 0 problems                                                                                                                                                                        |
-| `npm run format:check`                   | PASS            |                                                                                                                                                                                   |
-| `npm run typecheck`                      | PASS            |                                                                                                                                                                                   |
-| Vitest (unit, integration, performance)  | PASS            | 21 files, 430 tests                                                                                                                                                               |
-| Coverage                                 | PASS            | All files: statements 96.63%, branches 91.65%, functions 95.34%, lines 97.12%; core ≥ 90% branches enforced                                                                       |
-| `npm run test:e2e` (Playwright, axe)     | BLOCKED locally | Playwright's Chromium fails to launch on the Windows development machine (`spawn UNKNOWN`). CI on Ubuntu runs it, but no CI run has happened because the repository has no remote yet |
-| CI workflow (`.github/workflows/ci.yml`) | NOT TESTED      | Requires a GitHub remote (not added without authorisation)                                                                                                                        |
+| Check                                    | Result          | Notes                                                                                                                                                                                                |
+| ---------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`                           | PASS            | 0 problems                                                                                                                                                                                           |
+| `npm run format:check`                   | PASS            |                                                                                                                                                                                                      |
+| `npm run typecheck`                      | PASS            |                                                                                                                                                                                                      |
+| Vitest (unit, integration, performance)  | PASS            | 21 files, 441 tests                                                                                                                                                                                  |
+| Coverage                                 | PASS            | All files: statements 96.75%, branches 91.79%, functions 95.39%, lines 97.15%; core ≥ 90% branches enforced                                                                                          |
+| `npm run test:e2e` (Playwright, axe)     | BLOCKED locally | Playwright's Chromium fails to launch on the Windows development machine (`spawn UNKNOWN`). The CI workflow is set up to run it, but no CI run has happened because the repository has no remote yet |
+| CI workflow (`.github/workflows/ci.yml`) | NOT TESTED      | Requires a GitHub remote (not added without authorisation)                                                                                                                                           |
 
 ## Live smoke test results
 
-| Check                                                   | Result                | Notes                                                                                                                                                                                                                                   |
-| ------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check                                                   | Result                     | Notes                                                                                                                                                                                                                                        |
+| ------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Unpacked install in Chrome                              | PASS (maintainer)          | The maintainer loaded `.output/chrome-mv3` on 2026-12-11                                                                                                                                                                                     |
-| Toolbar and sorting on a signed-in account    | PASS (maintainer, partial) | After the newer card layout fix, the maintainer reported the toolbar working and the counter "Showing 20 of 20 loaded videos · 2 Shorts shelves hidden". A Mix-heavy search correctly counted 2 videos among 3 Mixes and 3 sponsored results |
-| Full checklist [LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md) | NOT TESTED            | All 24 steps outstanding, including scrolling, back/forward, second search, multi-tab, restore and sponsored-element checks                                                                                                             |
-| Latest wording build ("loaded so far", Mix count)       | NOT TESTED            | Not yet seen on a live page                                                                                                                                                                                                             |
-| Live/upcoming badges on the newer card layout           | NOT TESTED            | Inferred, fixture-tested only                                                                                                                                                                                                           |
-| Live check of modules on YouTube (signed out, Phase 3)  | PASS                  | Harness injection, not the packaged extension; see IMPLEMENTATION_STATUS                                                                                                                                                                |
+| Toolbar and sorting on a signed-in account              | PASS (maintainer, partial) | After the newer card layout fix, the maintainer reported the toolbar working and the counter "Showing 20 of 20 loaded videos · 2 Shorts shelves hidden". A Mix-heavy search correctly counted 2 videos among 3 Mixes and 3 sponsored results |
+| Full checklist [LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md) | NOT TESTED                 | All 24 steps outstanding, including scrolling, back/forward, second search, multi-tab, restore and sponsored-element checks                                                                                                                  |
+| Latest wording build ("loaded so far", Mix count)       | NOT TESTED                 | Not yet seen on a live page                                                                                                                                                                                                                  |
+| Live/upcoming badges on the newer card layout           | NOT TESTED                 | Inferred, fixture-tested only                                                                                                                                                                                                                |
+| Live check of modules on YouTube (signed out, Phase 3)  | PASS                       | Harness injection, not the packaged extension; see IMPLEMENTATION_STATUS                                                                                                                                                                     |
 
 ## Dependency audit
 
@@ -53,7 +53,7 @@ _Prepared 2026-12-11 (Phase 6). Results are recorded honestly as PASS, FAIL, NOT
 | Check                                 | Result | Notes                                                                                                                                                                      |
 | ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run verify:manifest`             | PASS   | permissions `["storage"]`; only match `https://www.youtube.com/*`; no background, host permissions, `key`, web-accessible resources, CSP changes, all-frames or MAIN world |
-| Bundle scan for network and eval APIs | PASS   | No `fetch(`, XHR, WebSocket, sendBeacon, `eval(`, `new Function`, `document.cookie` (Phase 5 audit; bundle structure unchanged since)                                      |
+| Bundle scan for network and eval APIs | PASS   | No `fetch(`, XHR, WebSocket, sendBeacon, `eval(`, `new Function`, `document.cookie` (re-run 2026-12-14)                                                                    |
 | `minimum_chrome_version`              | PASS   | 138                                                                                                                                                                        |
 
 ## Privacy policy verification
@@ -76,13 +76,13 @@ _Prepared 2026-12-11 (Phase 6). Results are recorded honestly as PASS, FAIL, NOT
 
 ## Platform policy review
 
-| Item                                                                 | Result                     | Notes                                               |
-| -------------------------------------------------------------------- | -------------------------- | --------------------------------------------------- |
+| Item                                                                 | Result                     | Notes                                                    |
+| -------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------- |
 | YouTube ToS clause on altering the Service (P3)                      | **OPEN**                   | Needs maintainer sign-off, ideally with qualified review |
-| Re-read current YouTube ToS (reviewed copy dated 2022, P11)          | **OPEN**                   |                                                     |
-| Chrome Web Store single purpose, permissions, user data, remote code | PASS (engineering reading) | See FEASIBILITY §3 P6–P8                            |
-| Keyword spam (P9)                                                    | PASS                       | "YouTube" appears 4 times across the listing copy   |
-| No ads touched, no automated access (P4, P5)                         | PASS                       | Enforced by tests and lint rules                    |
+| Re-read current YouTube ToS (reviewed copy dated 2022, P11)          | **OPEN**                   |                                                          |
+| Chrome Web Store single purpose, permissions, user data, remote code | PASS (engineering reading) | See FEASIBILITY §3 P6–P8                                 |
+| Keyword spam (P9)                                                    | PASS                       | "YouTube" appears 4 times across the listing copy        |
+| No ads touched, no automated access (P4, P5)                         | PASS                       | Enforced by tests and lint rules                         |
 
 ## Screenshot requirements
 

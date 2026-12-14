@@ -117,7 +117,7 @@ describe('evaluateFilters', () => {
     });
   });
 
-  it('combines every condition with AND semantics (prompt §8.6 example)', () => {
+  it('combines every condition with AND semantics', () => {
     const c = criteria({
       minViews: 10_000,
       maxViews: 100_000,

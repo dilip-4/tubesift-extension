@@ -1,4 +1,4 @@
-// Audits the production manifest against TubeSift's permission policy (docs/SECURITY.md).
+// Audits the production manifest against TubeSift's permission policy (docs/PRIVACY.md).
 // Fails the build if any permission, host access, background worker, remote code vector or
 // test-only key appears that has not been explicitly approved.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -46,7 +46,7 @@ if (!sameSet([...new Set(matches)], ALLOWED_CONTENT_SCRIPT_MATCHES)) {
 if (scripts.some((s) => s.all_frames)) fail('content scripts must not run in all frames');
 if (scripts.some((s) => s.world === 'MAIN')) fail('content scripts must run in the isolated world');
 
-// Package size budget (prompt §15: preferably < 1 MB).
+// Package size budget (preferably < 1 MB).
 const sizeOf = (dir) =>
   readdirSync(dir).reduce((sum, name) => {
     const path = join(dir, name);

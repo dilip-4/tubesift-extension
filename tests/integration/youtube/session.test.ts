@@ -4,7 +4,7 @@ import { NO_FILTERS } from '@/core/filtering/filter';
 import { englishParser } from '@/core/normalization/locale';
 import { ResultsObserver, type Scheduler } from '@/youtube/observer';
 import { OccurrenceRegistry } from '@/youtube/registry';
-import { ACTIVE_ATTR, HIDDEN_ATTR, ResultsRenderer } from '@/youtube/renderer';
+import { ACTIVE_ATTR, HIDDEN_ATTR, ResultsRenderer, resultsStylesheet } from '@/youtube/renderer';
 import {
   adSlot,
   appendSection,
@@ -211,7 +211,36 @@ describe('SearchSession — sorting', () => {
   });
 });
 
+describe('resultsStylesheet', () => {
+  // jsdom has no layout; tests/e2e covers the visible result with a hidden section.
+  it('never flattens, and so never reveals, a section YouTube has hidden', () => {
+    const flattened = resultsStylesheet()
+      .split('\n')
+      .filter((rule) => rule.includes('display: contents'));
+    expect(flattened).toHaveLength(2);
+    for (const rule of flattened) {
+      expect(rule).toContain('ytd-item-section-renderer:not([hidden])');
+    }
+  });
+});
+
 describe('SearchSession — newer lockup layout', () => {
+  it('reports unreadable results when YouTube changes its video links', () => {
+    const changed = lockupVideo({ id: 'lock000000A' }).replaceAll('"/watch?v=', '"/v2/video/');
+    const h = setup({}, searchPage([section([changed])]));
+    expect(h.session.snapshot()).toMatchObject({
+      status: 'unreadable',
+      eligibleCount: 0,
+      unsortedPlaylistCount: 0,
+    });
+  });
+
+  it('does not report an error or a playlist for cards YouTube is still filling in', () => {
+    const empty = '<yt-lockup-view-model><div></div></yt-lockup-view-model>';
+    const h = setup({}, searchPage([section([empty])]));
+    expect(h.session.snapshot()).toMatchObject({ status: 'ready', unsortedPlaylistCount: 0 });
+  });
+
   const lockupPage = (): string =>
     searchPage([
       section([

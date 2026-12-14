@@ -61,7 +61,7 @@ Not yet observed on a live page and covered only by synthetic fixtures:
 ## Testing limits
 
 - The full live acceptance checklist ([LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md)) has not yet been completed with the packaged extension.
-- Browser (Playwright) tests are blocked on the Windows development machine and run only in CI.
+- The browser (Playwright) tests have not run yet: Playwright's Chromium does not start on the development machine, and CI has not run because the repository has not been published.
 - Performance was measured on synthetic cards, which are lighter than YouTube's.
 
 ## Unresolved platform compliance concerns

@@ -5,7 +5,7 @@ import { parseEnglishViewCount } from '@/core/normalization/view-count';
 import { SORT_MODES, sortRecords, type SortableMetadata } from '@/core/sorting/sort';
 
 /**
- * Engineering target (prompt §15): sort 200 normalised records within 20 ms.
+ * Engineering target: sort 200 normalised records within 20 ms.
  * Reports the median of repeated runs so one slow run (GC, JIT warm-up) cannot dominate.
  * Results are printed so they can be recorded in docs/IMPLEMENTATION_STATUS.md.
  */

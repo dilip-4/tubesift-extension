@@ -163,6 +163,31 @@ describe('Toolbar', () => {
     expect(document.activeElement).toBe(button(container, 'Filters'));
   });
 
+  it('keeps toolbar changes made while the panel is open, and the text already typed', () => {
+    const before = { ...NO_FILTERS, minViews: 1500 };
+    const { container, commands } = show(stateWith({ filters: before }));
+    click(button(container, 'Filters'));
+    changeValue(control(container, 'Maximum views'), '20K');
+
+    // Hide Shorts is switched on in the toolbar, and the "At least 1.5K views" chip is removed.
+    view?.rerender(
+      <Toolbar
+        state={stateWith({ filters: { ...NO_FILTERS, hideShorts: true } })}
+        commands={commands}
+        scheme="light"
+      />,
+    );
+    expect(control(container, 'Minimum views').value).toBe('');
+    expect(control(container, 'Maximum views').value).toBe('20K');
+
+    submit(container.querySelector('form.ts-panel'));
+    expect(commands.applyFilters).toHaveBeenCalledWith({
+      ...NO_FILTERS,
+      maxViews: 20_000,
+      hideShorts: true,
+    });
+  });
+
   it('pre-fills the panel from active filters and supports Clear and Escape', () => {
     const filters = { ...NO_FILTERS, minViews: 1500, maxDurationSeconds: 90, hideUpcoming: true };
     const { container, commands } = show(stateWith({ filters, visibleCount: 10 }));

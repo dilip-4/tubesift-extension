@@ -14,7 +14,7 @@ export const yt = {
   tags: {
     itemSection: 'YTD-ITEM-SECTION-RENDERER',
     video: 'YTD-VIDEO-RENDERER',
-    playlistLockup: 'YT-LOCKUP-VIEW-MODEL',
+    lockup: 'YT-LOCKUP-VIEW-MODEL',
     channel: 'YTD-CHANNEL-RENDERER',
     gridShelf: 'GRID-SHELF-VIEW-MODEL',
     reelShelf: 'YTD-REEL-SHELF-RENDERER',

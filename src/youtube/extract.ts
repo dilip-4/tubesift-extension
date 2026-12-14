@@ -14,10 +14,12 @@ export function extractVideoMetadata(
   parser: MetadataParser,
   referenceTime: number,
 ): VideoMetadata {
-  const raw =
-    element.tagName === yt.tags.playlistLockup ? readLockup(element) : readRenderer(element);
+  const raw = element.tagName === yt.tags.lockup ? readLockup(element) : readRenderer(element);
 
-  const { viewText, publishedText, isLiveViewerText } = classifyMetadataTexts(raw.metadataTexts);
+  const { viewText, publishedText, isLiveViewerText } = classifyMetadataTexts(
+    raw.metadataTexts,
+    parser,
+  );
   const views = viewText === null || isLiveViewerText ? null : parser.parseViewCount(viewText);
   const published =
     publishedText === null ? null : parser.parsePublished(publishedText, referenceTime);
@@ -114,20 +116,22 @@ interface MetadataLine {
   readonly isLiveViewerText: boolean;
 }
 
-function classifyMetadataTexts(texts: readonly string[]): MetadataLine {
+/** A viewer count ("447 watching", "1.2K watching now"), not a name such as "Watching Paint". */
+const LIVE_VIEWERS = /^\d[\d.,]*\s*(?:[kmb]|lakhs?|lac|crores?|cr)?\s+watching(?: now)?$/i;
+const PUBLISHED = /\bago$|^(?:streamed|premiered|scheduled|premieres|yesterday)\b/i;
+
+/**
+ * Finds the view and date texts among a card's metadata. A card may also list the channel name
+ * here, ahead of the views and date, so the last text that fits wins.
+ */
+function classifyMetadataTexts(texts: readonly string[], parser: MetadataParser): MetadataLine {
   let viewText: string | null = null;
   let publishedText: string | null = null;
   let isLiveViewerText = false;
   for (const text of texts) {
-    if (text === '') continue;
-    if (/\bwatching\b/i.test(text)) {
-      viewText = text;
-      isLiveViewerText = true;
-    } else if (/\bago\b|^(streamed|premiered|scheduled|premieres|yesterday)\b/i.test(text)) {
-      publishedText ??= text;
-    } else {
-      viewText ??= text;
-    }
+    if (LIVE_VIEWERS.test(text)) isLiveViewerText = true;
+    else if (PUBLISHED.test(text)) publishedText = text;
+    else if (parser.parseViewCount(text).value !== null) viewText = text;
   }
   return { viewText, publishedText, isLiveViewerText };
 }

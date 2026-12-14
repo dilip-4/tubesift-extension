@@ -147,6 +147,21 @@
                     </div>
                     <div id="continuations"></div>
                   </ytd-item-section-renderer>
+                  <!-- A stale section YouTube keeps but hides; sorting must not reveal it. -->
+                  <ytd-item-section-renderer hidden>
+                    <div id="contents">
+                      <ytd-video-renderer class="style-scope ytd-item-section-renderer">
+                        <h3>
+                          <a
+                            id="video-title"
+                            href="/watch?v=fixture0005E"
+                            title="Stale hidden video"
+                            >Stale hidden video</a
+                          >
+                        </h3>
+                      </ytd-video-renderer>
+                    </div>
+                  </ytd-item-section-renderer>
                   <ytd-continuation-item-renderer></ytd-continuation-item-renderer>
                 </div>
               </ytd-section-list-renderer>

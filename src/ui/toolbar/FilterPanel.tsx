@@ -45,7 +45,15 @@ export function FilterPanel({ id, filters, onApply, onClear, onClose }: FilterPa
   const baseId = useId();
   const [input, setInput] = useState<FilterFormInput>(() => criteriaToFormInput(filters));
   const [errors, setErrors] = useState<FilterFormErrors>({});
+  const [shownFilters, setShownFilters] = useState(filters);
   const inputRefs = useRef(new Map<FilterFormField, HTMLInputElement>());
+
+  // Filters can also change outside this form (the Hide Shorts switch, a removed chip). Take over
+  // just those fields, so Apply cannot undo them and text typed into other fields is kept.
+  if (filters !== shownFilters) {
+    setShownFilters(filters);
+    setInput(mergeExternalChanges(input, shownFilters, filters));
+  }
 
   const submit = (event: SyntheticEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -148,4 +156,26 @@ export function FilterPanel({ id, filters, onApply, onClear, onClose }: FilterPa
       </div>
     </form>
   );
+}
+
+/** `input` with every field that differs between `previous` and `next` set to its new value. */
+function mergeExternalChanges(
+  input: FilterFormInput,
+  previous: FilterCriteria,
+  next: FilterCriteria,
+): FilterFormInput {
+  const before = criteriaToFormInput(previous);
+  const after = criteriaToFormInput(next);
+  const merge = <K extends keyof FilterFormInput>(key: K): FilterFormInput[K] =>
+    before[key] === after[key] ? input[key] : after[key];
+  return {
+    minViews: merge('minViews'),
+    maxViews: merge('maxViews'),
+    minDurationMinutes: merge('minDurationMinutes'),
+    maxDurationMinutes: merge('maxDurationMinutes'),
+    hideShorts: merge('hideShorts'),
+    hideLive: merge('hideLive'),
+    hideUpcoming: merge('hideUpcoming'),
+    includeUnknown: merge('includeUnknown'),
+  };
 }

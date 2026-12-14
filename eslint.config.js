@@ -6,7 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 /**
- * Privacy/security guard rails (see docs/SECURITY.md):
+ * Privacy/security guard rails (see docs/PRIVACY.md):
  * TubeSift must never make network requests or inject untrusted HTML. These rules make
  * accidental violations fail CI rather than relying on review alone.
  */

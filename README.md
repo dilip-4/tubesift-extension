@@ -87,7 +87,7 @@ After rebuilding, click the reload icon on TubeSift's card in `chrome://extensio
 | Newly loaded videos are not in sorted order                                     | Choose **Reapply sorting**, or turn on auto-reapply in the popup.                                                                                                                                 |
 | "unavailable view counts" or "only read when YouTube is set to English" notices | View counts and upload dates are read in English only. Set YouTube's language to English for full sorting; duration sorting works in any language.                                                |
 | "TubeSift couldn't read the current search results"                             | YouTube may have changed its page. Your original results are untouched. Choose **Try again**; if it persists, the selectors in `src/youtube/selectors.ts` need updating.                          |
-| Local `npm run test:e2e` fails with `spawn UNKNOWN` on Windows                  | Security software may be blocking Playwright's Chromium. CI on Ubuntu runs these tests.                                                                                                           |
+| Local `npm run test:e2e` fails with `spawn UNKNOWN` on Windows                  | Security software may be blocking Playwright's Chromium. The CI workflow on Ubuntu is set up to run these tests.                                                                                  |
 
 ## Known limitations
 

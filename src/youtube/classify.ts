@@ -8,10 +8,19 @@ import { isPooledHidden, yt } from './selectors';
  * | video         | yes  | yes                 | yes        |
  * | shorts-shelf  | no   | "Hide Shorts" only  | yes (hide) |
  * | sponsored     | no   | no                  | never      |
- * | everything else (playlist, channel, mixed shelf, unknown, pooled) — preserved untouched |
+ * | everything else (playlist, channel, mixed shelf, pending, unknown, pooled) — preserved untouched |
  */
 export type ResultKind =
-  'video' | 'shorts-shelf' | 'shelf' | 'playlist' | 'channel' | 'sponsored' | 'pooled' | 'unknown';
+  | 'video'
+  | 'shorts-shelf'
+  | 'shelf'
+  | 'playlist'
+  | 'channel'
+  | 'sponsored'
+  | 'pooled'
+  /** A card YouTube has added but not filled in yet. */
+  | 'pending'
+  | 'unknown';
 
 export function classifyResult(element: Element): ResultKind {
   const tag = element.tagName;
@@ -22,9 +31,8 @@ export function classifyResult(element: Element): ResultKind {
   switch (tag) {
     case yt.tags.video:
       return 'video';
-    case yt.tags.playlistLockup:
-      // The same element renders single videos (newer layout) and playlists, mixes and courses.
-      return isVideoLockup(element) ? 'video' : 'playlist';
+    case yt.tags.lockup:
+      return classifyLockup(element);
     case yt.tags.channel:
       return 'channel';
     case yt.tags.gridShelf:
@@ -45,19 +53,22 @@ function isConfidentShortsShelf(shelf: Element): boolean {
   return true;
 }
 
+const ORIGIN = '(?:https://www\\.youtube\\.com)?';
+const VIDEO_LINK = new RegExp(`^${ORIGIN}/(?:watch\\?|shorts/)`);
+const PLAYLIST_LINK = new RegExp(`[?&]list=|^${ORIGIN}/playlist\\b`);
+
 /**
- * A lockup is a video only when its main link opens one video (`/watch?v=` or `/shorts/`) and
- * nothing in it points at a playlist. Anything uncertain stays a preserved playlist.
+ * The same element renders single videos (newer layout) and playlists, Mixes and courses. It is a
+ * playlist if any link points at one, and a video only if its main link opens a single video.
+ * Anything else is `unknown`, so a change in YouTube's markup is reported rather than miscounted.
  */
-export function isVideoLockup(lockup: Element): boolean {
+function classifyLockup(lockup: Element): ResultKind {
+  const links = [...lockup.querySelectorAll('a[href]')];
+  if (links.length === 0) return 'pending';
+  if (links.some((link) => PLAYLIST_LINK.test(link.getAttribute('href') ?? ''))) return 'playlist';
   const main =
     lockup.querySelector(yt.lockup.titleLink) ?? lockup.querySelector(yt.lockup.contentLink);
-  const href = main?.getAttribute('href') ?? null;
-  if (href === null || !/^\/(?:watch\?|shorts\/)/.test(href)) return false;
-  for (const link of lockup.querySelectorAll('a[href]')) {
-    if (/[?&]list=|^\/playlist\b/.test(link.getAttribute('href') ?? '')) return false;
-  }
-  return true;
+  return VIDEO_LINK.test(main?.getAttribute('href') ?? '') ? 'video' : 'unknown';
 }
 
 export function isShortsPath(href: string | null): boolean {

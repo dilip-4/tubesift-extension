@@ -36,7 +36,7 @@ TubeSift collects no personal or sensitive information. It has no accounts, anal
 
 ## Is anything transmitted?
 
-No. TubeSift makes no network requests: no `fetch`, XHR, WebSockets or beacons, and it loads no remote code. Your preferences are kept in local storage (`chrome.storage.local`), which Chrome does not sync between devices. Nothing is sold or shared with anyone. This is checked by automated tests and a build-time audit of the manifest and bundles.
+No. TubeSift makes no network requests: no `fetch`, XHR, WebSockets or beacons, and it loads no remote code. Your preferences are kept in local storage (`chrome.storage.local`), which Chrome does not sync between devices. Nothing is sold or shared with anyone. A lint rule rejects network APIs in TubeSift's source code, and a check on every build confirms that the manifest requests only the permissions below and that the code loads no remote scripts.
 
 ## Permissions
 

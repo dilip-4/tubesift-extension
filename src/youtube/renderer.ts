@@ -17,7 +17,8 @@ const STYLE_ID = 'tubesift-results-style';
  */
 export function resultsStylesheet(): string {
   const list = yt.resultsList;
-  const section = 'ytd-item-section-renderer';
+  // `display: contents` would reveal a section YouTube has hidden, so those are left alone.
+  const section = 'ytd-item-section-renderer:not([hidden])';
   return `
 @property --tubesift-section { syntax: '<integer>'; inherits: true; initial-value: 0; }
 ${list}[${ACTIVE_ATTR}] { display: flex !important; flex-direction: column !important; }

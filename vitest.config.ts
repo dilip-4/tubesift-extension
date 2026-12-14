@@ -36,7 +36,7 @@ export default defineConfig({
       exclude: ['src/entrypoints/**', 'src/**/*.d.ts'],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: {
-        // Pure engine modules: prompt §19.6 requires ≥90% branch coverage.
+        // Pure engine modules: the project requires ≥90% branch coverage.
         'src/core/**': { branches: 90, statements: 90 },
       },
     },

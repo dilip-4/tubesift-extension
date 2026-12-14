@@ -210,9 +210,24 @@ describe('yt-lockup-view-model video cards (newer layout)', () => {
     ['playlist lockup (list=)', lockupPlaylist('abcdefghijk'), 'playlist'],
     ['Mix lockup (list=RD…&start_radio=1)', lockupMix('abcdefghijk'), 'playlist'],
     [
-      'lockup without links',
+      'lockup YouTube has not filled in yet (no links)',
       '<yt-lockup-view-model><div>x</div></yt-lockup-view-model>',
+      'pending',
+    ],
+    [
+      'video lockup with absolute links',
+      lockupVideo({ id: 'abcdefghijk' }).replaceAll('"/watch', '"https://www.youtube.com/watch'),
+      'video',
+    ],
+    [
+      'playlist lockup with absolute links',
+      lockupPlaylist('abcdefghijk').replaceAll('href="/', 'href="https://www.youtube.com/'),
       'playlist',
+    ],
+    [
+      'lockup whose links are not recognised',
+      lockupVideo({ id: 'abcdefghijk' }).replaceAll('"/watch?v=', '"/v2/video/'),
+      'unknown',
     ],
     ['legacy synthetic playlist lockup', playlist('abcdefghijk'), 'playlist'],
   ] as const)('classifies a %s', (_name, markup, kind) => {
@@ -248,6 +263,27 @@ describe('yt-lockup-view-model video cards (newer layout)', () => {
       isUpcoming: false,
     });
   });
+
+  it.each(['Synthetic Channel', 'Watching Paint', '365', 'Long Ago'])(
+    'is not confused by the channel name "%s" shown as plain metadata text',
+    (channelName) => {
+      const meta = extractVideoMetadata(
+        lockup({
+          id: 'abcdefghijk',
+          meta: [channelName, '476K views', '8h ago'],
+          duration: '15:13',
+        }),
+        englishParser,
+        REF,
+      );
+      expect(meta).toMatchObject({
+        viewCount: 476_000,
+        publishedAt: REF - 8 * 3600 * 1000,
+        durationSeconds: 913,
+        isLive: false,
+      });
+    },
+  );
 
   it('ignores the description row and the "New" badge', () => {
     const meta = extractVideoMetadata(

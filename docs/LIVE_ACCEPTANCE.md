@@ -1,4 +1,4 @@
-# Live acceptance checklist (spec §19.5)
+# Live acceptance checklist
 
 Run this with the **packaged extension** in desktop Chrome 138 or later, on live YouTube with the interface in English. Record each step as PASS, FAIL or NOT TESTED, with a short note for any FAIL. Never mark a step PASS without doing it.
 

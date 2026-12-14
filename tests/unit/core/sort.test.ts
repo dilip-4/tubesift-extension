@@ -24,7 +24,7 @@ function rec(id: string, originalIndex: number, metadata: Partial<SortableMetada
 
 const ids = (records: readonly Rec[]): string[] => records.map((r) => r.id);
 
-describe('sortRecords — mandatory example (prompt §19.1)', () => {
+describe('sortRecords — worked example', () => {
   const input = [
     rec('A', 0, { viewCount: 100_000 }),
     rec('B', 1, { viewCount: null }),

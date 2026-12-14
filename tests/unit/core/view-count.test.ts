@@ -3,7 +3,7 @@ import { parseEnglishViewCount } from '@/core/normalization/view-count';
 
 describe('parseEnglishViewCount', () => {
   it.each([
-    // Prompt §10 table
+    // Reference table
     ['1,234 views', 1234, 'exact'],
     ['45K views', 45_000, 'approximate'],
     ['1.2M views', 1_200_000, 'approximate'],
