@@ -124,4 +124,4 @@ docs/                 Architecture, privacy, limitations, store listing, release
 
 ## Licence
 
-No licence has been chosen yet. Until one is added, all rights are reserved by the publisher.
+[MIT](LICENSE). Copyright (c) 2026 Dilip.

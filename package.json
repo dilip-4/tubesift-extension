@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Sort and filter the video search results already loaded on the page. Local processing only.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22"

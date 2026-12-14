@@ -10,9 +10,9 @@ _Prepared 2026-12-11 (Phase 6), updated 2026-12-14 after the pre-publication cod
 
 | Check                                    | Result     | Evidence                                                                                                                          |
 | ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`                          | PASS       | `.output/chrome-mv3`, 511,056 bytes, 9 files                                                                                      |
-| `npm run zip`                            | PASS       | `.output/tubesift-extension-1.0.0-chrome.zip`, 162,592 bytes                                                                      |
-| Package SHA-256                          | —          | `80c73b34efef76c186e6db938121d1dad0f2a4a9ba803125957e2ee96de4b8bd` (local Windows build, 2026-12-14, after the code review fixes) |
+| `npm run build`                          | PASS       | `.output/chrome-mv3`, 511,028 bytes, 9 files                                                                                      |
+| `npm run zip`                            | PASS       | `.output/tubesift-extension-1.0.0-chrome.zip`, 162,570 bytes                                                                      |
+| Package SHA-256                          | —          | `e07486f6c5a2a1b49936274a2be705e71ab560ed9867393a5fd254d852f3337b` (local Windows build, 2026-12-14, after the code review fixes) |
 | Package contents                         | PASS       | manifest, popup HTML/CSS/JS, content script, four icons. No source maps, test files or e2e `key`                                  |
 | Version                                  | PASS       | `1.0.0` in `package.json` and the manifest                                                                                        |
 | Rebuild from a clean checkout (`npm ci`) | NOT TESTED | Do this for the final submission package                                                                                          |
@@ -99,7 +99,7 @@ _Prepared 2026-12-11 (Phase 6), updated 2026-12-14 after the pre-publication cod
 | Contact email for the store dashboard | **OPEN**                                                     |
 | Contact in PRIVACY.md                 | **OPEN**                                                     |
 | Support URL (`brand.supportUrl`)      | OPEN (optional; the popup hides the link while it is `null`) |
-| Licence for the repository            | OPEN (none chosen)                                           |
+| Licence for the repository            | PASS (MIT, see `LICENSE`)                                    |
 
 ## Release blockers
 
