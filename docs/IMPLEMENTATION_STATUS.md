@@ -206,20 +206,20 @@ Four bugs were confirmed by reproduction, then fixed with regression tests:
 
 Documentation was corrected where it overstated what the build audit and CI do. References to documents that do not exist were removed.
 
-| Check                                 | Result          | Notes                                                                |
-| ------------------------------------- | --------------- | -------------------------------------------------------------------- |
-| `npm run check`                       | PASS            | 21 files, 441 tests; manifest audit 511,056 bytes                    |
-| Coverage                              | PASS            | Statements 96.75%, branches 91.79%                                   |
-| `npm run zip`                         | PASS            | 162,592 bytes                                                        |
-| Bundle scan for network and eval APIs | PASS            | None in either bundle                                                |
-| `npm run build:e2e`                   | PASS            | Compiles                                                             |
-| `npm run test:e2e`                    | BLOCKED locally | The fixture now includes a hidden section, but the suite has not run |
-| Fixes on live YouTube                 | NOT TESTED      |                                                                      |
+| Check                                 | Result          | Notes                                                                                                                                             |
+| ------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                       | PASS            | 21 files, 441 tests; manifest audit 511,056 bytes                                                                                                 |
+| Coverage                              | PASS            | Statements 96.75%, branches 91.79%                                                                                                                |
+| `npm run zip`                         | PASS            | 162,592 bytes                                                                                                                                     |
+| Bundle scan for network and eval APIs | PASS            | None in either bundle                                                                                                                             |
+| `npm run build:e2e`                   | PASS            | Compiles                                                                                                                                          |
+| `npm run test:e2e`                    | BLOCKED locally | The fixture now includes a hidden section, and the suite passes in CI (2026-12-14), after fixing a test that matched YouTube's own Filters button |
+| Fixes on live YouTube                 | NOT TESTED      |                                                                                                                                                   |
 
 ## Pending
 
 - [ ] Live acceptance run with the packaged extension (maintainer).
-- [ ] Release blockers: browser tests never run successfully, compliance sign-off, trademark clearance, publisher contact, published privacy policy, screenshots.
+- [ ] Release blockers: compliance sign-off, trademark clearance, publisher contact, published privacy policy, screenshots.
 
 ## Test results (Phase 1)
 
@@ -387,5 +387,5 @@ The environment for these measurements: the Claude desktop browser pane (Chromiu
 
 ## Blockers
 
-- Local e2e is BLOCKED, as described above. The suite has never run; the first CI run will be the first result.
+- Local e2e is BLOCKED, as described above. It passes in CI (6 tests, first passed 2026-12-14).
 - Release risks: P1 (naming; D2 has mitigated the title) and P3 (ToS clause 1). See FEASIBILITY §3.

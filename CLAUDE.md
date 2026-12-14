@@ -49,4 +49,4 @@ src/entrypoints → src/ui (React) → src/application → src/core (pure)
 - The toolbar lives in its own open shadow root with CSS imported as `?inline`. Do not switch to WXT's `createShadowRootUi` or `cssInjectionMode: 'ui'`, because they fetch the CSS and need `web_accessible_resources`.
 - Integration tests run in jsdom, which has no layout engine and no `sibling-index()`. They assert attributes and inline `order` values, not pixel positions.
 - E2E tests serve fixtures through Playwright `context.route` for `https://www.youtube.com/**` and abort every other host. The e2e build (`TUBESIFT_E2E=1`) adds a public manifest `key` so the extension ID is stable, and it outputs to `.output-e2e/` so it can never be zipped.
-- Local e2e on the Windows development machine is currently BLOCKED: Playwright's full Chromium fails with `spawn UNKNOWN`. The CI workflow on Ubuntu is set up to run it, but has not run yet.
+- Local e2e on the Windows development machine is currently BLOCKED: Playwright's full Chromium fails with `spawn UNKNOWN`. CI on Ubuntu runs it.

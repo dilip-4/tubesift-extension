@@ -19,15 +19,15 @@ _Prepared 2026-12-11 (Phase 6), updated 2026-12-14 after the pre-publication cod
 
 ## Automated test results
 
-| Check                                    | Result          | Notes                                                                                                                                                                                                |
-| ---------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run lint`                           | PASS            | 0 problems                                                                                                                                                                                           |
-| `npm run format:check`                   | PASS            |                                                                                                                                                                                                      |
-| `npm run typecheck`                      | PASS            |                                                                                                                                                                                                      |
-| Vitest (unit, integration, performance)  | PASS            | 21 files, 441 tests                                                                                                                                                                                  |
-| Coverage                                 | PASS            | All files: statements 96.75%, branches 91.79%, functions 95.39%, lines 97.15%; core ≥ 90% branches enforced                                                                                          |
-| `npm run test:e2e` (Playwright, axe)     | BLOCKED locally | Playwright's Chromium fails to launch on the Windows development machine (`spawn UNKNOWN`). The CI workflow is set up to run it, but no CI run has happened because the repository has no remote yet |
-| CI workflow (`.github/workflows/ci.yml`) | NOT TESTED      | Requires a GitHub remote (not added without authorisation)                                                                                                                                           |
+| Check                                    | Result     | Notes                                                                                                                                                                                                       |
+| ---------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run lint`                           | PASS       | 0 problems                                                                                                                                                                                                  |
+| `npm run format:check`                   | PASS       |                                                                                                                                                                                                             |
+| `npm run typecheck`                      | PASS       |                                                                                                                                                                                                             |
+| Vitest (unit, integration, performance)  | PASS       | 21 files, 441 tests                                                                                                                                                                                         |
+| Coverage                                 | PASS       | All files: statements 96.75%, branches 91.79%, functions 95.39%, lines 97.15%; core ≥ 90% branches enforced                                                                                                 |
+| `npm run test:e2e` (Playwright, axe)     | PASS in CI | 6 tests, first passed 2026-12-14 ([run](https://github.com/dilip-4/tubesift-extension/actions/runs/49346963496)). Playwright's Chromium does not start on the Windows development machine (`spawn UNKNOWN`) |
+| CI workflow (`.github/workflows/ci.yml`) | FAIL       | Every check passes. The package upload step failed because the action skips dot folders; fixed in the workflow, not yet confirmed by a run                                                                  |
 
 ## Live smoke test results
 
@@ -104,7 +104,7 @@ _Prepared 2026-12-11 (Phase 6), updated 2026-12-14 after the pre-publication cod
 ## Release blockers
 
 1. **Live acceptance** not completed ([LIVE_ACCEPTANCE.md](LIVE_ACCEPTANCE.md)).
-2. **Browser tests** have never run successfully (local launch blocked, no CI remote).
+2. ~~**Browser tests** have never run successfully.~~ Resolved 2026-12-14: they pass in CI.
 3. **Compliance sign-off** on YouTube's Terms (P3) and a re-read of the current Terms (P11).
 4. **Trademark clearance** for "TubeSift" (P2).
 5. **Publisher contact details** and a **published privacy policy URL**.
